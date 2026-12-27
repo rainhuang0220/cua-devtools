@@ -48,9 +48,15 @@ export function record(page, { title = 'Playwright run', screenshots = false, ti
         data.ms = performance.now() - start - data.atMs
       }
       if (verify) {
-        const pass = await verify.test(value)
-        if (typeof pass !== 'boolean') throw new TypeError('A check must return true or false.')
-        data.check = { name: verify.name, pass }
+        try {
+          const pass = await verify.test(value)
+          if (typeof pass !== 'boolean') throw new TypeError('A check must return true or false.')
+          data.check = { name: verify.name, pass }
+        } catch (error) {
+          // The action succeeded but the test could not determine the outcome.
+          data.checkError = true
+          throw error
+        }
       }
       return value
     } finally {
@@ -83,7 +89,7 @@ export function record(page, { title = 'Playwright run', screenshots = false, ti
         if (win !== win.top) return null
         let result = null
         function listen(e) {
-          if (!e.isTrusted) return
+          if (result || !e.isTrusted) return
           const hit = e.target instanceof Element ? e.target : null
           result = {
             landed: [e.clientX, e.clientY],

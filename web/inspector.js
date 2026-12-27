@@ -6,6 +6,7 @@ const zh = {
   missed: ['点击偏离目标', '检查截图缩放比例与视口大小，执行前重新读取目标位置。'],
   covered: ['点击被其他元素接收', '检查遮罩、层级及从观察到执行之间的页面变化。'],
   mismatch: ['状态检查失败', '检查页面状态，确认预期变化出现后再报告完成。'],
+  check_error: ['状态检查出错', '检查函数未能返回布尔值。请先排查检查逻辑或等待超时，应用的实际结果仍然未知。'],
   rejected: ['操作失败', '核对执行结果、焦点和权限。后续重试可能已经恢复。'],
   blocked: ['操作被拦截', '检查策略与授权记录，保留现有的安全保护。'],
   gap: ['事件缺失', '记录不完整，请先采集完整会话再下结论。'],
@@ -81,7 +82,8 @@ export function inspect({ trace, row, demo, t, esc }) {
   if (s.tokens != null) details += kv('Tokens', String(s.tokens), 'mono')
   let checks = ''
   if (s.ok != null) checks += checkLine(t('Tool call', '工具调用'), s.ok, 'OK', t('Error','错误'))
-  if (check || (active(s.action) && !s.dryRun && !s.blocked))
+  if (s.checkError) checks += checkLine(t('State check','状态检查'), false, '', t('Error','出错'))
+  else if (check || (active(s.action) && !s.dryRun && !s.blocked))
     checks += checkLine(check?.name || t('No outcome check','未执行结果检查'), check?.pass, t('Pass','通过'), t('Fail','失败'))
   const swap = demo === 'miss' || demo === 'fixed'
   return '<div class="insHead"><span class="stepno">' + t('STEP ','步骤 ') + pad(index + 1) + '</span>' +

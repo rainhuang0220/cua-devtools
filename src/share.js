@@ -8,7 +8,7 @@ const actions = ['observe', 'open', 'click', 'double_click', 'right_click', 'mov
   'policy', 'gap', 'stop', 'action']
 const states = ['info', 'failed', 'verified', 'unverified', 'warning']
 const findings = ['missed', 'covered', 'mismatch', 'rejected', 'blocked', 'gap',
-  'repeat', 'claim', 'unchecked', 'paused', 'dry']
+  'repeat', 'claim', 'unchecked', 'paused', 'dry', 'check_error']
 const choices = [undefined, false, true]
 const max = 1800
 const prefix = 'r1.'
@@ -62,6 +62,10 @@ export function decodeReport(payload) {
     const ok = choices[Math.floor(flags / 3)]
     if (ok != null) step.ok = ok
     const pass = choices[flags % 3]
+    if (codes.includes('check_error')) {
+      valid(pass == null && status === 'failed')
+      step.checkError = true
+    }
     if (pass != null) step.check = {name:'State check',pass}
     if (ms >= 0) step.ms = ms
     let delta = null

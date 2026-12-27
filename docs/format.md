@@ -37,6 +37,7 @@ Use a single coordinate space throughout a run. For a browser viewport, use CSS 
 | `before`, `after` | Keys in the frame dictionary. After-frame markers use **pre-action** target geometry. Diff highlights pixels whose largest channel delta exceeds 24/255 at equal image dimensions. A pixel change never proves a semantic outcome. |
 | `ok` | Boolean tool result, when known. |
 | `check` | Explicit `{name, pass}`, with boolean `pass`. Check a state you can observe independently. |
+| `checkError` | Set to `true` if a state check threw or returned an invalid result. The step fails. The application outcome remains unknown. Mutually exclusive with `check`. |
 | `atMs`, `ms` | Optional nonnegative start offset and duration, in milliseconds. Replay uses a readable step cadence instead of real-time delays. |
 | `tokens`, `costUsd` | Optional usage from your caller. No model prices are inferred. |
 | `blocked`, `dryRun` | Policy or simulation evidence. These steps are warnings and cannot prove completion. |
@@ -62,7 +63,7 @@ await rec.step(
 await rec.save('search.trace.json')
 ```
 
-Use an already focused field in a test browser. The callback executes once. Its returned value goes to the test function. Return a boolean. Callback exceptions propagate, and action exceptions are recorded as failed without retaining their message. `rec.done()` appends a reported completion. `rec.trace()` returns a snapshot. `rec.result()` analyzes it. `save` never overwrites.
+Use an already focused field in a test browser. The callback executes once. Its returned value goes to the test function. Return a boolean. Exceptions propagate. A thrown action records `ok: false`. A check that throws or returns a non-boolean preserves `ok: true` and records `checkError: true`. Either fails the step. Error messages stay out of the trace. `rec.done()` appends a reported completion. `rec.trace()` returns a snapshot. `rec.result()` analyzes it. `save` never overwrites.
 
 `rec.click({target, label, at, check})` accepts a selector or locator. `at` may be a point or a function from the bounding box to a point. A temporary capture listener records the first trusted click in the main document, including its event coordinates and whether the intended element was in its path. The recorder uses a tag name or an explicitly provided `data-cua-label`. No arbitrary element text is read. Playwright dispatches a real mouse action. Use a disposable environment. A trusted browser event does not prove OS-level placement or identify the sender. Avoid concurrent input. Navigation, cross-frame targets, pointer capture or page event handlers can prevent attribution. Missing evidence remains absent. Do not use this as a security boundary.
 

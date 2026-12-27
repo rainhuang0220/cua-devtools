@@ -60,14 +60,14 @@ function cleanTrace(t, index) {
       valid(bounded(x) && bounded(y) && positive(width) && positive(height), 'target rectangle')
       step.target = { x, y, width, height, name: string(name) }
     }
-    for (const k of ['ok', 'onTarget', 'normalized', 'blocked', 'dryRun']) {
+    for (const k of ['ok', 'onTarget', 'normalized', 'blocked', 'dryRun', 'checkError']) {
       if (s[k] != null) {
         valid(bool(s[k]), k)
         step[k] = s[k]
       }
     }
     if (s.check != null) {
-      valid(bool(s.check.pass), 'check outcome')
+      valid(!s.checkError && bool(s.check.pass), 'check outcome')
       step.check = { name: string(s.check.name) || 'State check', pass: s.check.pass }
     }
     if (s.normalized) valid(!s.target && !s.landed && s.point?.every(x => x >= 0 && x <= 1), 'normalized point')

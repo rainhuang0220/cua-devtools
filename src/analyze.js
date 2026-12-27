@@ -22,6 +22,7 @@ export const issues = {
   missed: ['Click outside target', 'Compare the screenshot scale and viewport size. Re-read the target bounds just before clicking.'],
   covered: ['Another element received the click', 'Inspect overlays, stacking order and changes between observation and dispatch.'],
   mismatch: ['State check failed', 'Inspect the application state and wait for the expected result before reporting success.'],
+  check_error: ['State check errored', 'The test did not return a boolean. Inspect the test and its timeout before drawing conclusions about the app.'],
   rejected: ['Action failed', 'Check the adapter result, focus and permissions. A later retry may have recovered.'],
   blocked: ['Action blocked', 'Review the policy or approval record. Keep the existing safeguards in place.'],
   gap: ['Missing events', 'Part of the record is missing. Capture a fresh session before drawing conclusions.'],
@@ -59,6 +60,7 @@ export function analyze(trace) {
       if (delta?.outside) codes.push('missed')
       else if (s.onTarget === false) codes.push('covered')
       if (s.check?.pass === false) codes.push('mismatch')
+      if (s.checkError) codes.push('check_error')
       if (s.ok === false) codes.push('rejected')
     }
     if (s.action === 'gap') codes.push('gap')
@@ -67,7 +69,7 @@ export function analyze(trace) {
     if (s.action === 'done' && s.ok !== false && !s.check && last !== 'verified') codes.push('claim')
 
     let status = 'info'
-    if (codes.some(c => ['missed', 'covered', 'mismatch', 'rejected'].includes(c))) status = 'failed'
+    if (codes.some(c => ['missed', 'covered', 'mismatch', 'rejected', 'check_error'].includes(c))) status = 'failed'
     else if (s.blocked || s.dryRun || ['gap', 'pause'].includes(s.action)) status = 'warning'
     else if (s.check?.pass === true) status = 'verified'
     else if (active(s.action) || codes.includes('claim')) {
@@ -122,7 +124,7 @@ export function renderReport(analysis) {
     const info = r.codes.map(c => issues[c][0])
     if (r.fromCenterPx != null) info.push(r.fromCenterPx + ' px from center')
     result.push('| ' + [r.step, r.action, r.toolOk == null ? '—' : r.toolOk ? 'ok' : 'error',
-      r.checkPassed == null ? '—' : r.checkPassed ? 'pass' : 'fail', r.status,
+      r.codes.includes('check_error') ? 'error' : r.checkPassed == null ? '—' : r.checkPassed ? 'pass' : 'fail', r.status,
       info.join(' · ') || '—', r.ms == null ? '—' : r.ms + ' ms'].join(' | ') + ' |')
   }
   return result.concat('', 'Unverified means insufficient evidence. Counts describe individual steps, including retries.',
