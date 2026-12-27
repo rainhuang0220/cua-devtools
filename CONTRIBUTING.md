@@ -1,0 +1,15 @@
+# Contributing
+
+A good bug report starts with a small synthetic recording. Include the source version, platform, expected result, observed result and a reviewed structural report. Never attach raw personal logs, screenshots or credentials.
+
+For an adapter, link to the source schema, add one minimal fixture and test both missing and contradictory evidence. Keep data local. Unknown outcomes must remain unverified.
+
+```bash
+npm ci
+npx playwright install chromium
+npm run check
+```
+
+Use Node.js 22 or newer for development. Set `CUA_BROWSER=chrome` to use a locally installed Google Chrome. `npm run build` bundles the viewer into `docs/index.html`. Commit that file after changes to the UI or analysis. Keep unrelated formatting out of patches.
+
+The media script uses FFmpeg and an isolated demo page. `node scripts/film.mjs` rebuilds the GIF and MP4 from the shipped examples. It adds a pointer and adjusts playback time to show the controls.

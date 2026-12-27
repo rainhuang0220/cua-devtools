@@ -1,0 +1,358 @@
+import { parse, normalize, MAX_BYTES } from '../src/parse.js'
+import { analyze, markdown } from '../src/analyze.js'
+import { icon } from './icons.js'
+import { paintFrame } from './frame.js'
+import { inspect, actionName, statusName, statusIcon, pad, glyph } from './inspector.js'
+import freefall from '../examples/freefall.json'
+import deskdive from '../examples/deskdive.jsonl' with { type: 'text' }
+
+const $ = id => document.getElementById(id)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c])
+let zh = navigator.language.toLowerCase().startsWith('zh')
+const t = (en, cn) => zh ? cn : en
+const { frames, runs } = JSON.parse($('demos').textContent)
+for (const run of Object.values(runs)) {
+  for (const key of Object.keys(run.frames)) run.frames[key] = frames[run.frames[key]]
+}
+runs.freefall = normalize(freefall)[0]
+runs.deskdive = parse(deskdive)[0]
+const templates = Object.keys(runs)
+let local = []
+let demo, trace, result, index, chosen = 0
+let mode = 'after', marks = true, expanded = false
+let timer = null, speed = 1, notice, fileId = 0
+const modal = $('modal')
+const command = 'npx --yes github:rainhuang0220/cua-devtools#v' + __VERSION__ + ' check run.json'
+const repo = 'https://github.com/rainhuang0220/cua-devtools'
+
+function message(text) {
+  $('toast').hidden = false
+  $('toast').textContent = text
+  clearTimeout(notice)
+  notice = setTimeout(() => { $('toast').hidden = true }, 4100)
+}
+
+function button(id, svg, label, hide = false) {
+  const node = $(id)
+  node.innerHTML = (svg ? icon(svg) : '') + (!hide ? '<span>' + label + '</span>' : '')
+  node.title = label
+  node.setAttribute('aria-label', label)
+}
+function titleFor(key) {
+  if (!key) return trace.title
+  return ({
+    miss: t('Send the launch brief', '发送发布简报'),
+    fixed: t('Send the launch brief · fixed', '发送发布简报 · 已修复'),
+    empty: t('Enter a recipient', '输入收件人'),
+    freefall: t('Repeated click · Freefall', '重复点击 · Freefall'),
+    deskdive: t('Paused action · DeskDive', '操作暂停 · DeskDive')
+  })[key]
+}
+function demoName(key) {
+  return ({
+    miss: t('Missed click', '点击偏移'), fixed: t('Fixed click', '修复后'), empty: t('Lost input', '输入丢失'),
+    freefall: t('Repeated click', '重复点击'), deskdive: t('Blocked key', '按键被拦截')
+  })[key]
+}
+function findIssues() {
+  return result.rows.filter(r => r.codes.some(c => c !== 'unchecked')).map(r => r.index)
+}
+function refresh() {
+  document.documentElement.lang = zh ? 'zh-CN' : 'en'
+  $('privacy').innerHTML = icon('shield',15) + t('Local only', '仅在本地')
+  $('privacy').title = t('Your file is processed on this device. No uploads.', '文件只在本机处理，不会上传。')
+  button('open','folder',t('Open trace','打开记录'))
+  button('guide','book',t('Quickstart','快速上手'))
+  button('github','github','GitHub')
+  button('lang','lang',t('中文','EN'))
+  $('choose').innerHTML = (demo ? '<span class="sample">' + t('Demo','示例') + '</span>' : '') +
+    '<span class="traceTitle">' + esc(titleFor(demo)) + '</span>' + icon('down',20)
+  $('choose').title = t('Switch trace or example','切换记录或示例')
+  $('choose').setAttribute('aria-label', $('choose').title + ' · ' + titleFor(demo))
+  const total = trace.steps.length
+  const count = result.counts
+  const subtitle = [trace.source, total + t(total === 1 ? ' step' : ' steps',' 步')]
+  for (const kind of ['failed','verified','unverified','warning']) {
+    if (count[kind]) subtitle.push('<span class="' + kind + '">' + count[kind] + ' ' +
+      statusName(kind,t).toLowerCase() + (kind === 'warning' && count[kind] > 1 && !zh ? 's' : '') + '</span>')
+  }
+  $('subtitle').innerHTML = subtitle.join('<i>·</i>')
+  button('report','file',t('Issue report','故障报告'))
+  button('nextIssue','flag',t('Next finding','下个发现'))
+  $('nextIssue').hidden = findIssues().length === 0
+  button('prev','back',t('Previous step (←)','上一步 (←)'),true)
+  button('next','forward',t('Next step (→)','下一步 (→)'),true)
+  button('keys','key',t('Keyboard shortcuts (?)','键盘快捷键 (?)'),true)
+  button('marks','target',t('Show markers (M)','显示标记 (M)'),true)
+  button('expand',expanded ? 'shrink' : 'expand',expanded ? t('Exit focus (F)','退出聚焦 (F)') : t('Focus screen (F)','聚焦画面 (F)'),true)
+  $('tip').innerHTML = icon('shield',15) + (demo ? (
+    trace.source === 'Playwright' ? t('Scripted Playwright demo in a local mailbox. No email was sent.', 'Playwright 脚本录制自本地测试邮箱，未发送真实邮件。') :
+      t('Synthetic log using the upstream format. No screenshots are stored.', '按上游格式构造的日志样例，不含截图。')
+  ) : t('Processed in this tab. Your trace stays on your device.', '文件仅在当前标签页处理。'))
+  $('start').innerHTML = t('Record your own run','录制自己的操作') + icon('arrow',14)
+  $('drop').innerHTML = icon('upload',32) + t('Drop a JSON or JSONL trace','放入 JSON 或 JSONL 记录')
+  $('range').max = total
+  $('range').setAttribute('aria-label',t('Go to step', '跳至步骤'))
+  $('speed').title = t('Change playback speed','更改回放速度')
+  buildTrack()
+  renderStep()
+}
+
+const windowSize = 81
+let first = 0, end = 0
+function buildTrack() {
+  const n = result.rows.length
+  first = Math.max(0, Math.min(index - 40, n - windowSize))
+  end = Math.min(first + windowSize, n)
+  $('steps').innerHTML = result.rows.slice(first, end).map(r => {
+    const s = r.step
+    const title = s.label || actionName(s.action,t)
+    const info = pad(r.index + 1) + ' · ' + title + ' · ' + statusName(r.status,t)
+    return '<button class="step ' + r.status + '" data-index="' + r.index + '" title="' + esc(info) +
+      '" aria-label="' + esc(info) + '"><span class="stepTop">' + pad(r.index + 1) + icon(statusIcon(r.status),14) +
+      '</span><span class="stepLabel">' + icon(glyph(s),15) + '<span>' + esc(title) + '</span></span></button>'
+  }).join('')
+}
+function renderStep() {
+  const row = result.rows[index]
+  const s = row.step
+  const both = !!(s.before && s.after)
+  if (!both) mode = s.before ? 'before' : 'after'
+  if (index < first || index >= end) buildTrack()
+  $('steps').querySelector('[aria-current]')?.removeAttribute('aria-current')
+  const active = $('steps').querySelector('[data-index="' + index + '"]')
+  active.setAttribute('aria-current','step')
+  const rowBox = $('steps').getBoundingClientRect()
+  const b = active.getBoundingClientRect()
+  if (b.right > rowBox.right || b.left < rowBox.left) $('steps').scrollLeft += b.left - rowBox.left - (rowBox.width - b.width) / 2
+  $('position').innerHTML = '<strong>' + pad(index+1) + '</strong> / ' + pad(result.rows.length)
+  $('prev').disabled = index === 0
+  $('next').disabled = index === result.rows.length - 1
+  $('range').value = index + 1
+  $('range').setAttribute('aria-valuetext', (index+1) + ' / ' + result.rows.length)
+  $('track').style.setProperty('--amount', (index / Math.max(1,result.rows.length - 1)) * 100 + '%')
+  updatePlay()
+  const screen = trace.screen
+  $('screensize').innerHTML = icon('monitor',16) + '<span>' + (screen ? screen.width + ' × ' + screen.height : t('Event log','事件日志')) + '</span>'
+  $('modes').innerHTML = ['before','after','diff'].map((m,i) =>
+    '<button data-mode="' + m + '" aria-pressed="' + (m === mode) + '"' + (!both && (m !== mode || !s.before && !s.after) ? ' disabled' : '') +
+    '>' + (i === 2 ? icon('diff',13) : '') + t(['Before','After','Diff'][i],['之前','之后','差异'][i]) + '</button>').join('')
+  $('modes').hidden = !s.before && !s.after
+  $('marks').disabled = mode === 'diff' || !(s.target || s.point || s.landed)
+  $('marks').setAttribute('aria-pressed', String(marks))
+  $('inspection').innerHTML = inspect({ trace, row, demo, t, esc })
+  paintFrame({ trace, row, mode, marks, t, esc })
+}
+
+function load(key, view = 0, override) {
+  stop()
+  demo = key
+  chosen = view
+  trace = key ? runs[key] : local[chosen]
+  result = analyze(trace)
+  index = override ?? (key === 'fixed' ? 5 : result.focus)
+  mode = 'after'
+  marks = true
+  $('steps').scrollLeft = 0
+  refresh()
+  modal.close()
+  if (location.protocol !== 'file:') {
+    const hash = key === 'miss' || !key ? '' : '#' + key
+    history.replaceState(null, '', location.pathname + hash)
+  }
+}
+function updatePlay() {
+  button('play',timer ? 'pause' : 'play',timer ? t('Pause (Space)','暂停 (空格)') : t('Play (Space)','回放 (空格)'),true)
+  $('play').disabled = result.rows.length <= 1
+  $('speed').textContent = speed + '×'
+}
+function stop() {
+  if (!timer) return
+  clearTimeout(timer)
+  timer = null
+  updatePlay()
+}
+function schedule() {
+  timer = setTimeout(() => {
+    if (index >= result.rows.length - 1) { stop(); return }
+    index++
+    renderStep()
+    schedule()
+  }, (result.rows[index].status === 'failed' ? 2450 : 1250) / speed)
+}
+function togglePlay() {
+  if (timer) return stop()
+  if (result.rows.length <= 1) return
+  if (index === result.rows.length - 1 || (demo && index === result.focus)) index = 0
+  schedule()
+  renderStep()
+}
+function goto(i) {
+  stop()
+  index = Math.max(0,Math.min(i, result.rows.length - 1))
+  renderStep()
+}
+function focus() {
+  expanded = !expanded
+  document.body.classList.toggle('focus',expanded)
+  refresh()
+}
+function chooseMode(m) {
+  if (!m || !trace.steps[index].before || !trace.steps[index].after) return
+  mode = m
+  renderStep()
+}
+$('play').onclick = togglePlay
+$('prev').onclick = () => goto(index - 1)
+$('next').onclick = () => goto(index + 1)
+$('marks').onclick = () => { marks = !marks; renderStep() }
+$('expand').onclick = focus
+$('range').oninput = e => goto(Number(e.target.value) - 1)
+$('modes').onclick = e => chooseMode(e.target.closest('button')?.dataset.mode)
+$('steps').onclick = e => { const btn = e.target.closest('button'); if (btn) goto(Number(btn.dataset.index)) }
+$('speed').onclick = () => {
+  speed = speed === 2 ? 0.5 : speed * 2
+  if (timer) { clearTimeout(timer); schedule() }
+  updatePlay()
+}
+$('nextIssue').onclick = () => {
+  const list = findIssues()
+  goto(list.find(v => v > index) ?? list[0])
+}
+$('inspection').onclick = e => {
+  if (e.target.closest('#swap')) load(demo === 'fixed' ? 'miss' : 'fixed',0,5)
+  if (e.target.closest('#evidence')) goto(index-1)
+}
+$('lang').onclick = () => { zh = !zh; refresh() }
+$('brand').onclick = e => { e.preventDefault(); load('miss') }
+
+function show(name, body) {
+  stop()
+  modal.innerHTML = '<div class="dialogHead"><h2 id="dialog-title">' + name + '</h2><button class="iconBtn" id="close" aria-label="' +
+    t('Close','关闭') + '">' + icon('x',20) + '</button></div><div class="dialogBody">' + body + '</div>'
+  $('close').onclick = () => modal.close()
+  if (!modal.open) modal.showModal()
+  modal.scrollTop = 0
+}
+modal.addEventListener('click', e => { if (e.target === modal && (e.clientX < modal.getBoundingClientRect().left || e.clientX > modal.getBoundingClientRect().right || e.clientY < modal.getBoundingClientRect().top || e.clientY > modal.getBoundingClientRect().bottom)) modal.close() })
+
+function choose() {
+  show(t('Choose a trace','选择记录'),
+    (local.length ? '<h3>' + t('Your file','本地记录') + '</h3><div class="scrollList">' + local.map((run,i) =>
+      '<button data-local="' + i + '" class="option">' + icon('file') + '<span>' + esc(run.title) + '</span>' +
+      (!demo && i === chosen ? icon('check') : '') + '</button>').join('') + '</div>' : '') +
+    '<h3>' + t('Examples','示例') + '</h3>' + templates.map(key =>
+      '<button class="option" data-demo="' + key + '">' + icon(key === 'empty' ? 'type' : key === 'deskdive' ? 'key' : 'click') +
+      '<span>' + demoName(key) + '</span><small>' + esc(runs[key].source) + '</small>' + (demo === key ? icon('check') : '') +
+      '</button>').join('') +
+    '<button class="bordered wide" id="another">' + icon('folder') + t('Open a local trace','打开本地记录') + '</button>')
+  for (const el of modal.querySelectorAll('[data-demo]')) el.onclick = () => load(el.dataset.demo)
+  for (const el of modal.querySelectorAll('[data-local]')) el.onclick = () => load(null,Number(el.dataset.local))
+  $('another').onclick = () => { modal.close(); $('file').click() }
+}
+$('choose').onclick = choose
+
+function save(content, name, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+async function copy(text, btn, field) {
+  try {
+    await navigator.clipboard.writeText(text)
+    btn.textContent = t('Copied','已复制')
+  } catch {
+    field.focus()
+    field.select()
+    btn.textContent = t('Press ⌘/Ctrl + C','请按 ⌘/Ctrl + C')
+  }
+}
+$('report').onclick = () => {
+  const content = markdown(trace)
+  show(t('Issue report','故障报告'),
+    '<p>' + t('Review before sharing. Only step numbers, action types, outcomes, relative distances and timings are included. No images, labels, input values, identifiers or absolute positions.',
+      '分享前请检查。仅包含步骤编号、动作类型、结果、相对偏移和耗时。没有截图、标签、输入内容、标识符或绝对坐标。') +
+    '</p><textarea id="preview" aria-label="Markdown" readonly></textarea><div class="modalBtns"><button id="download" class="bordered">' +
+    icon('download') + t('Save .md','保存 .md') + '</button><button id="copy" class="primary">' + icon('copy') + t('Copy Markdown','复制 Markdown') + '</button></div>')
+  $('preview').value = content
+  $('download').onclick = () => save(content,'cua-report.md','text/markdown')
+  $('copy').onclick = () => copy(content,$('copy'),$('preview'))
+}
+function quickstart() {
+  show(t('Inspect a run','检查一次运行'),
+    '<p>' + t('Drag in one JSON or JSONL file. The viewer works offline and reads only the file you pick.',
+      '拖入单个 JSON 或 JSONL 文件。查看器可离线使用，仅读取你选中的文件。') + '</p>' +
+    '<h3>Freefall · macOS</h3><code>~/Library/Application Support/Freefall/history.json</code>' +
+    '<p>' + t('You can also open a run from runs/*.jsonl. These logs omit screenshots. Timing alone cannot prove success.',
+      '也支持 runs/*.jsonl。原始日志不含截图，耗时无法证明操作成功。') +
+    '</p><h3>DeskDive</h3><code>deskdive events --jsonl --after 0 &gt; events.jsonl</code><p>' +
+    t('Use a history record or the optional schema 1 event stream when enabled. A gap means missing evidence.',
+      '可打开历史记录，或已启用的版本 1 事件流。事件缺失会单独标记。') +
+    '</p><h3>' + t('Playwright or custom traces','Playwright 或自定义记录') + '</h3><p>' +
+    t('Attach an explicit state check to a click. Screenshots are opt-in.','为点击添加明确的结果检查。截图默认关闭。') +
+    ' <a target="_blank" rel="noopener noreferrer" href="' + repo + '#record-a-run">' + t('SDK example ↗','SDK 示例 ↗') +
+    '</a></p><code>' + command + '</code><p>' + t('After installation, the CLI runs locally. Exit 1 flags a failed step.', 'CLI 安装后在本地运行。退出码 1 表示检测到失败步骤。') +
+    '</p><div class="modalBtns"><button class="bordered" id="example">' + icon('download') +
+    t('Example JSON','示例 JSON') + '</button><button class="primary" id="pick">' + icon('folder') + t('Open trace','打开记录') + '</button></div>')
+  $('pick').onclick = () => { modal.close(); $('file').click() }
+  $('example').onclick = () => save(JSON.stringify(demo ? runs[demo] : runs.miss), 'example.trace.json','application/json')
+}
+$('guide').onclick = $('start').onclick = quickstart
+$('keys').onclick = () => {
+  const shortcuts = [['← →',t('Step through actions','逐步回放')],['Space',t('Play or pause','播放或暂停')],['1 2 3',t('Before, after, diff','之前、之后、差异')],['M',t('Toggle markers','显示标记')],['F',t('Focus screen','聚焦画面')],['O',t('Open trace','打开记录')],['Esc',t('Exit dialog or focus','关闭窗口或退出聚焦')]]
+  show(t('Keyboard shortcuts','快捷键'),shortcuts.map(([k,v]) => '<div class="kv"><span>' + v + '</span><kbd>' + k + '</kbd></div>').join(''))
+}
+document.addEventListener('keydown', e => {
+  if (modal.open || e.altKey || e.metaKey || e.ctrlKey || ['TEXTAREA','SELECT','INPUT'].includes(e.target.tagName)) return
+  const k = e.key.toLowerCase()
+  if (k === ' ' && e.target.closest('button, a') && e.target.id !== 'play') return
+  const bindings = { arrowleft: () => goto(index-1), arrowright: () => goto(index+1), ' ': togglePlay,
+    '?': () => $('keys').click(), '1': () => chooseMode('before'), '2': () => chooseMode('after'),
+    '3': () => chooseMode('diff'), m: () => $('marks').click(), o: () => $('open').click(), f: focus,
+    escape: () => { if (expanded) focus() } }
+  if (Object.hasOwn(bindings,k)) { e.preventDefault(); bindings[k]() }
+})
+async function openFile(file) {
+  if (!file) return
+  const seq = ++fileId
+  stop()
+  try {
+    if (file.size > MAX_BYTES) throw new Error(t('Trace limit is 64 MiB.', '记录上限为 64 MiB。'))
+    const text = new TextDecoder('utf-8',{ fatal:true }).decode(await file.arrayBuffer())
+    if (seq !== fileId) return
+    local = parse(text)
+    load(null)
+    if (local.length > 1) choose()
+  } catch (e) { message(e.message) }
+}
+$('open').onclick = () => { stop(); $('file').click() }
+$('file').onchange = e => { openFile(e.target.files[0]); e.target.value = '' }
+document.addEventListener('dragover', e => {
+  e.preventDefault()
+  if (!modal.open && e.dataTransfer.types.includes('Files')) $('drop').hidden = false
+})
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').hidden = true })
+document.addEventListener('drop', e => {
+  e.preventDefault()
+  $('drop').hidden = true
+  if (modal.open) return
+  if (e.dataTransfer.files.length !== 1) return message(t('Drop one file at a time.', '请一次拖入一个文件。'))
+  openFile(e.dataTransfer.files[0])
+})
+const embedded = $('embedded').textContent
+if (embedded !== 'null') { local = parse(embedded); load(null); if (local.length > 1) choose() }
+else load(templates.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'miss')
+window.addEventListener('hashchange', () => {
+  if (templates.includes(location.hash.slice(1))) load(location.hash.slice(1))
+})
+
+new ResizeObserver(() => {
+  const selected = $('steps').querySelector('[aria-current]')
+  if (!selected) return
+  const track = $('steps').getBoundingClientRect()
+  const b = selected.getBoundingClientRect()
+  if (b.right > track.right || b.left < track.left) $('steps').scrollLeft += b.left - track.left - (track.width - b.width) / 2
+}).observe($('steps'))

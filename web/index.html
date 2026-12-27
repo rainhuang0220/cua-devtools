@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101113">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Local computer-use agent debugger. Replay screenshots, inspect actual clicks and verify outcomes. Open Freefall and DeskDive logs or a Playwright recording without uploading it.">
+<meta property="og:title" content="CUA DevTools — Did the agent actually click Send?">
+<meta property="og:description" content="Replay a silent failure. See a real click land 112 px off target, inspect the failed check and compare the fix.">
+<meta property="og:image" content="https://rainhuang0220.github.io/cua-devtools/preview.png">
+<title>CUA DevTools · Computer-use trace viewer</title>
+<link rel="icon" href="{{icon}}">
+{{fontLicense}}
+<style>{{css}}</style>
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <a id="brand" class="brand" href="#miss" aria-label="CUA DevTools"><img alt="" src="{{icon}}">CUA DevTools</a>
+    <span class="local" id="privacy"></span>
+    <nav>
+      <button id="guide"></button>
+      <a id="github" href="https://github.com/rainhuang0220/cua-devtools" target="_blank" rel="noopener noreferrer"></a>
+      <button id="lang"></button>
+      <button id="open" class="primary"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="heading">
+    <div id="selectwrap">
+      <button id="choose" aria-haspopup="dialog"></button>
+      <div id="subtitle"></div>
+    </div>
+    <div class="actions">
+      <button id="nextIssue" class="bordered"></button>
+      <button id="report" class="bordered"></button>
+    </div>
+  </section>
+  <div id="workspace">
+    <section class="stage box" id="stage">
+      <div class="toolbar">
+        <div id="screensize"></div>
+        <div id="modes" class="seg"></div>
+        <div class="stageActions">
+          <button id="marks" class="iconBtn"></button>
+          <button id="expand" class="iconBtn"></button>
+        </div>
+      </div>
+      <div id="viewport"><div id="frame"></div></div>
+    </section>
+    <section id="inspection" class="box" aria-live="polite"></section>
+    <section id="transport" class="box">
+      <div class="playline">
+        <button id="prev" class="iconBtn"></button>
+        <button id="play" class="play"></button>
+        <button id="next" class="iconBtn"></button>
+        <span id="position"></span>
+        <div id="scrubber">
+          <div id="track"></div>
+          <input id="range" type="range" min="1" step="1">
+        </div>
+        <button id="speed"></button>
+        <button id="keys" class="iconBtn"></button>
+      </div>
+      <div id="steps"></div>
+    </section>
+  </div>
+  <footer>
+    <span id="tip"></span>
+    <button id="start"></button>
+  </footer>
+</main>
+<dialog id="modal" aria-labelledby="dialog-title"></dialog>
+<div role="status" id="toast" hidden></div>
+<div id="drop" hidden></div>
+<input type="file" id="file" accept=".json,.jsonl,.ndjson,application/json" hidden>
+<noscript>This offline viewer requires JavaScript.</noscript>
+<script type="application/json" id="demos">{{demos}}</script>
+<script type="application/json" id="embedded">null</script>
+<script>{{js}}</script>
+</body>
+</html>

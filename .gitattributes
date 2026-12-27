@@ -1,0 +1,7 @@
+docs/index.html linguist-generated=true
+web/demo.json linguist-generated=true
+assets/*.gif binary
+assets/*.mp4 binary
+*.js text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf

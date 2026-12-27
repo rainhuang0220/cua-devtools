@@ -1,0 +1,72 @@
+# CUA DevTools
+
+**Agent 说「邮件已发送」，实际点了「存草稿」。**
+
+在本地回放电脑操作，查看点击落点、页面变化和结果检查。支持 Playwright、Freefall、DeskDive 和自定义 JSON。
+
+**[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · [输入丢失示例](https://rainhuang0220.github.io/cua-devtools/#empty) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
+
+[![回放一次偏左 112 像素的点击，并对比修复后的结果](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
+
+进入示例，第 6 步调用返回 `OK`，浏览器接收到的点击坐标为 `(856, 555)`，比「发送」按钮中心向左偏了 **112 个 CSS 像素**。点「差异」能看见草稿数增加。点「对比修复后的运行」能看见邮件发送成功的回执。[示例脚本](examples/mail.mjs)只操作本地测试页面，不发送邮件。
+
+## 打开自己的记录
+
+把一个 JSON 或 JSONL 文件拖进[查看器](https://rainhuang0220.github.io/cua-devtools/)。无需登录、API Key 或后端。敏感环境可下载 HTML，断网后在本地打开。
+
+| 输入 | 可检查的信息 |
+| --- | --- |
+| [Playwright](src/playwright.js) | 目标范围、浏览器实际接收的点击、状态检查、可选的前后截图 |
+| Freefall · `~/Library/Application Support/Freefall/history.json` | 命令、执行结果、重复坐标与各阶段耗时 |
+| Freefall · `runs/*.jsonl` | 每次运行的耗时和完成记录 |
+| DeskDive 历史记录与 schema 1 事件流 | 已批准、已验证、策略拦截、用户接管与事件缺失 |
+| [自定义记录](examples/minimal.json) | 将自己的 Agent 接入，按需提供每一步的用量和费用 |
+
+Freefall 和 DeskDive 示例按上游公开格式构造。日志里没有的截图不会被补画，指令中的坐标也不会当成真实落点。缺乏结果证据时标为「未验证」。
+
+## 终端
+
+需要 Node.js 20+ 和 Git，直接使用 GitHub 上的版本。
+
+```bash
+npx --yes github:rainhuang0220/cua-devtools#v0.1.0
+```
+
+在项目里安装一次后，可以反复使用。
+
+```bash
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.1.0
+npx cua-devtools view run.json
+npx cua-devtools check run.json --json
+npx cua-devtools report run.json > issue.md
+```
+
+`check` 有步骤失败时返回 1，输入错误时返回 2，其他情况返回 0。加 `--strict` 后警告和未验证步骤也会返回 1。重试成功后，之前失败的步骤仍保留。文件名使用 `-` 可从标准输入读取。
+
+## 接入 Playwright
+
+```js
+import { record } from 'cua-devtools/playwright'
+
+const rec = record(page, { title: '发送邮件', screenshots: true })
+await rec.click({
+  target: '#send',
+  label: '发送',
+  at: [856, 555],
+  check: {
+    name: '页面出现发送回执',
+    test: () => page.isVisible('#receipt')
+  }
+})
+await rec.save('run.json')
+```
+
+该调用会真实点击，请使用你控制的测试环境。传入 `at` 可记录 Agent 选择的坐标，省略时点当前目标的中心。异步页面需要在检查函数里等待结果，并设置超时。[运行完整示例](README.md#record-a-run) · [格式与边界](docs/format.md)
+
+## 隐私
+
+截图默认关闭。原始记录和 HTML 回放可能包含敏感内容。`view` 会打印本地副本路径，用完后请自行删除。故障报告只输出动作类型、步骤、状态、相对距离和耗时，不包含任意文本、截图、绝对坐标或身份信息。分享前请检查预览。
+
+[贡献指南](CONTRIBUTING.md) · [安全说明](SECURITY.md) · [MIT](LICENSE)
+
+独立项目，不依赖闭源桌面助手的内部数据。

@@ -1,0 +1,91 @@
+# CUA DevTools
+
+**The agent said “Email sent.” It clicked Save draft.**
+
+Replay computer-use agents locally. See where a click landed, what changed on screen, and whether the app reached the state you expected.
+
+**[Open the interactive replay](https://rainhuang0220.github.io/cua-devtools/)** · [Empty input](https://rainhuang0220.github.io/cua-devtools/#empty) · [Download the offline viewer](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [简体中文](README.zh-CN.md)
+
+[![A Playwright click lands 112 pixels left of Send. The tool returns OK, the state check fails, and a corrected run reaches Message sent.](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
+
+In the [scripted browser demo](examples/mail.mjs), step 6 returns `OK`. The browser delivered a click at `(856, 555)`, **112 CSS pixels left** of the Send button’s center. Select **Diff** to see the draft count increase. Select **Compare fixed run** to see the receipt appear. The mailbox is a local fixture. No message leaves your machine.
+
+## Open a run
+
+Drop one JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cua-devtools/). No signup, model key or backend. To work fully offline, save the [standalone HTML](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) and open it locally.
+
+| Input | What you can inspect | Try it |
+| --- | --- | --- |
+| [Playwright recorder](src/playwright.js) | Target bounds, delivered click, explicit state checks and optional before/after frames | [Missed click](https://rainhuang0220.github.io/cua-devtools/#miss) |
+| Freefall for macOS · `~/Library/Application Support/Freefall/history.json` | Commands, reported outcomes, repeated coordinates and timing breakdowns | [Repeated click](https://rainhuang0220.github.io/cua-devtools/#freefall) |
+| Freefall · `runs/*.jsonl` | Timing and completion events for each run | [Fixture](examples/freefall-run.jsonl) |
+| DeskDive · history JSONL and schema 1 session events | Verified vs. approved, blocked actions, pauses and gaps | [Paused session](https://rainhuang0220.github.io/cua-devtools/#deskdive) |
+| [Custom trace](docs/format.md) | JSON from your own agent loop, including optional per-step tokens and cost | [Minimal example](examples/minimal.json) |
+
+Freefall and DeskDive examples use synthetic records based on their public formats. Those logs omit screenshots. A requested point alone cannot establish where the click landed. A step without outcome evidence stays **unverified**.
+
+## Try it from the terminal
+
+Node.js 20+ and Git. Install directly from the tagged GitHub release. The CLI has zero runtime dependencies.
+
+```bash
+npx --yes github:rainhuang0220/cua-devtools#v0.1.0
+```
+
+For repeated use, install once in your project.
+
+```bash
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.1.0
+npx cua-devtools view run.json
+npx cua-devtools check run.json --json
+npx cua-devtools report run.json > issue.md
+```
+
+`check` exits with `1` on a failed step, `2` on invalid input and `0` otherwise. Use `--strict` to fail on warnings or unverified steps as well. The result covers every step, even when a retry succeeds. Use `-` to read stdin.
+
+## Record a run
+
+Pass your Playwright page, the intended target, and a check for an observable result. Supply `at` to record the point chosen by your agent. Omitting it clicks the current target center.
+
+```js
+import { record } from 'cua-devtools/playwright'
+
+const rec = record(page, { title: 'Send a message', screenshots: true })
+
+await rec.click({
+  target: '#send',
+  label: 'Send',
+  at: [856, 555],
+  check: {
+    name: 'Sent receipt appeared',
+    test: () => page.isVisible('#receipt')
+  }
+})
+
+await rec.save('run.json')
+```
+
+The recorder **executes** this click. Use a test environment you control. For asynchronous apps, wait for the expected state inside the check with a bounded timeout. See [the complete runnable example](examples/mail.mjs) and [recorder limits](docs/format.md#playwright).
+
+Reproduce all three recordings without connecting to an agent or email account.
+
+```bash
+git clone https://github.com/rainhuang0220/cua-devtools.git
+cd cua-devtools
+npm ci
+npx playwright install chromium
+npm run demo -- all
+node bin/cua-devtools.js view miss.trace.json
+```
+
+## Share evidence
+
+**Issue report** previews Markdown before copying or downloading it. It includes action types, statuses, step numbers, relative distances and durations. It omits arbitrary text, file paths, identifiers, absolute coordinates and screenshots. Review it before posting.
+
+Raw traces and HTML replays can contain private information. Screenshots are off by default. `view` writes a private local copy and prints its path. Remove it when finished. The viewer never sends your trace to a server. [Privacy and limits](SECURITY.md)
+
+## Contribute
+
+A small reproducible trace is particularly useful. [How to contribute](CONTRIBUTING.md) · [Trace format](docs/format.md) · [MIT license](LICENSE) · [Geist fonts](docs/OFL.txt)
+
+Independent project. No access to closed desktop-agent internals is required or implied.

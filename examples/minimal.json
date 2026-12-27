@@ -1,0 +1,19 @@
+{
+  "format": "cua-devtools/v1",
+  "title": "Check the checkout button",
+  "screen": { "width": 1280, "height": 720 },
+  "steps": [
+    {
+      "action": "click",
+      "label": "Checkout",
+      "target": { "name": "Checkout", "x": 800, "y": 520, "width": 160, "height": 56 },
+      "point": [768, 548],
+      "landed": [768, 548],
+      "hit": "Keep shopping",
+      "ok": true,
+      "ms": 19,
+      "check": { "name": "Cart advanced", "pass": false }
+    },
+    { "action": "done" }
+  ]
+}

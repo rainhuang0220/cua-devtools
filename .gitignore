@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+*.local.*
+*.trace.json
+*.trace.html
+*.trace.jsonl
+runs/
+playwright-report/
+test-results/
+coverage/
+*.tgz
+.env*
+.venv/
+__pycache__/

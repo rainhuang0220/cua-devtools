@@ -1,0 +1,18 @@
+[
+  {
+    "id": "fixture",
+    "title": "Synthetic settings example",
+    "state": "done",
+    "started": 818800000,
+    "ended": 818800004,
+    "notes": [],
+    "mode": "background",
+    "steps": [
+      { "id": "c_1", "line": "open Settings", "text": "Opened", "status": "done", "ok": true, "via": "workspace", "act": 80 },
+      { "id": "c_2", "line": "click 148 278 left", "text": "Clicked", "status": "done", "ok": true, "via": "pid-events", "see": 50, "send": 103, "think": 472, "act": 17, "app": 27, "check": 32 },
+      { "id": "c_3", "line": "wait 500", "text": "Waited", "status": "done", "ok": true, "via": "noop", "act": 500 },
+      { "id": "c_4", "line": "click 148 278 left", "text": "Clicked", "status": "done", "ok": true, "via": "pid-events", "see": 52, "send": 109, "think": 291, "act": 13 },
+      { "id": "c_5", "line": "done", "text": "Done", "status": "done", "ok": true, "via": "noop" }
+    ]
+  }
+]
