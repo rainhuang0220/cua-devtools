@@ -1,6 +1,7 @@
 docs/index.html linguist-generated=true
 docs/coordinates/**/index.html linguist-generated=true
 web/demo.json linguist-generated=true
+skills/debug-computer-use/scripts/inspect.mjs linguist-generated=true
 assets/*.gif binary
 assets/*.mp4 binary
 *.js text eol=lf

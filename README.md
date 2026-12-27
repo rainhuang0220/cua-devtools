@@ -40,6 +40,24 @@ Already have a Responses or Messages log? [Export the turns you already have](do
 
 Freefall and DeskDive examples use records based on their public formats. Those logs omit screenshots. A requested point alone cannot establish where the click landed. A step without outcome evidence stays **unverified**.
 
+## Ask your coding agent to debug a run
+
+The optional [debug-computer-use skill](skills/debug-computer-use/SKILL.md) reads a local trace and returns a short summary. It separates the first failure from a later retry and leaves screenshots and typed text out of the answer. Try asking *“Inspect run.json. Show the first failed step and tell me what the last check actually proves. Don't repeat the action.”*
+
+With the [Skills CLI](https://github.com/vercel-labs/skills) and Node.js 22.20+ you can add it to a project.
+
+```bash
+npx skills@1.12.2 add rainhuang0220/cua-devtools --skill debug-computer-use
+```
+
+Or run the reader directly from this checkout with Node.js 20+. No install or network access is needed for analysis.
+
+```bash
+node skills/debug-computer-use/scripts/inspect.mjs examples/minimal.json
+```
+
+The result shows `toolOk: true`, a click 112 px left of center and `checkPassed: false`. Your coding agent may send the summary and filename to its provider. [Privacy details](SECURITY.md)
+
 ## Try it from the terminal
 
 Node.js 20+ and Git. Install directly from the tagged GitHub release. The CLI has zero runtime dependencies.

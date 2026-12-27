@@ -40,6 +40,26 @@
 
 Freefall 和 DeskDive 示例按上游公开格式构造。日志里没有的截图不会被补画，指令中的坐标也不会当成真实落点。缺乏结果证据时标为「未验证」。
 
+## 让编程助手排查一份记录
+
+可选的 [debug-computer-use 技能](skills/debug-computer-use/SKILL.md)会区分首次失败和后续重试，只返回精简的诊断信息，不输出截图和输入文本。比如给它这条指令。
+
+> 检查 run.json，指出第一次失败在第几步，最后一次检查能证明什么。不要重做原操作。
+
+在项目内使用 [Skills CLI](https://github.com/vercel-labs/skills) 和 Node.js 22.20+ 安装。
+
+```bash
+npx skills@1.12.2 add rainhuang0220/cua-devtools --skill debug-computer-use
+```
+
+已有本仓库源码时，也可以用 Node.js 20+ 直接离线运行，无需安装依赖。
+
+```bash
+node skills/debug-computer-use/scripts/inspect.mjs examples/minimal.json
+```
+
+示例中，工具返回成功，点击偏左 112 px，结果检查失败。编程助手可能把摘要和文件名发给其服务提供商。[隐私说明](SECURITY.md)
+
 ## 终端
 
 需要 Node.js 20+ 和 Git，直接使用 GitHub 上的版本。

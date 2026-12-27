@@ -19,7 +19,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run check
-      - run: git diff --exit-code -- docs/index.html docs/coordinates
+      - run: git diff --exit-code -- docs/index.html docs/coordinates skills/debug-computer-use/scripts/inspect.mjs
       - name: Test the Python wheel with the same Chromium revision
         run: |
           python3 -m venv "$RUNNER_TEMP/cua-python"

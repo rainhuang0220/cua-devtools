@@ -1,0 +1,3 @@
+interface:
+  display_name: "Debug Computer Use"
+  short_description: "Diagnose missed clicks and unverified agent actions"
