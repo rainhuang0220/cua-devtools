@@ -83,7 +83,7 @@ export function mountCalibration({t, close, inspect, copy, save, switchTest, exa
     let title, hint, stats = ''
     if (resized) {
       title = t('Grid size changed','网格尺寸已变化')
-      hint = t('Start again at a fixed window size. The earlier readings no longer share a coordinate space.', '请在固定窗口尺寸下重新开始。之前的读数已不在同一坐标系内。')
+      hint = t('Restore the original size to resume. Reset to start at this size.', '恢复原有尺寸后可继续。点击重置可按当前尺寸重新开始。')
     } else if (done) {
       trace = calibrationTrace(screen,hits,simulated)
       const s = diagnose(trace)
@@ -130,14 +130,19 @@ export function mountCalibration({t, close, inspect, copy, save, switchTest, exa
   }
   function onResize() {
     if (!screen) return start()
-    if (!sizeChanged() || hits.length === goals.length || resized) return
+    if (hits.length === goals.length) return
+    const changed = sizeChanged()
+    if (changed === resized) return
     if (!hits.length) return start()
-    resized = true
+    // Screenshot clients can briefly resize the page and restore it. Accept
+    // another observation only after the original grid dimensions return.
+    resized = changed
     draw()
   }
   board.onclick = e => {
-    if (!screen || !e.isTrusted || !e.detail || resized || hits.length === goals.length) return
+    if (!screen || !e.isTrusted || !e.detail || hits.length === goals.length) return
     if (sizeChanged()) return onResize()
+    if (resized) onResize()
     const r = board.getBoundingClientRect()
     const x = e.clientX - r.x, y = e.clientY - r.y
     if (x < 0 || y < 0 || x >= screen.width || y >= screen.height) return

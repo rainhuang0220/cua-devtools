@@ -73,7 +73,7 @@ export function mountCheckup({ t, close, inspect, copy, save, switchTest }) {
       '<div><span>#' + (s.measured - Math.min(4,s.measured) + i + 1) + '</span><span>' + format(d.dx) + '</span><span>' + format(d.dy) + '</span><b class="' +
       (d.outside?'failed':'verified') + '">' + rounded(d.distance) + ' px</b></div>').join('')
     let hint = ''
-    if (resized) hint = t('Reset the test before continuing. Previous coordinates used a different grid size.', '网格尺寸已变，请先重置再继续。')
+    if (resized) hint = t('Restore the original size to resume or reset to start again.', '恢复原有尺寸后可继续，也可重置并重新开始。')
     else if (s.finished) {
       if (!s.measured) hint = t('No pointer coordinates were observed. Keyboard or accessibility activation can still reach a control.', '没有观察到指针坐标。键盘或辅助功能也可以激活控件。')
       else if (s.misses) hint = t('An attempt missed the expected button. Compare results at the same window size and zoom.', '至少一次点击未命中预期按钮。请在相同的窗口尺寸和缩放下复测。')
@@ -92,16 +92,19 @@ export function mountCheckup({ t, close, inspect, copy, save, switchTest }) {
     return Math.abs(b.width-screen.width) > 0.5 || Math.abs(b.height-screen.height) > 0.5
   }
   function lockOnResize() {
-    if (!run || !sizeChanged() || run.summary().finished) return
-    if (!run.summary().attempts && !field.value) return reset()
-    resized = true
-    field.disabled = true
-    $('finish').disabled = true
+    if (!run || run.summary().finished) return
+    const changed = sizeChanged()
+    if (changed === resized) return
+    if (changed && !run.summary().attempts && !field.value) return reset()
+    resized = changed
+    field.disabled = changed
+    $('finish').disabled = changed
     draw()
   }
   board.onclick = e => {
-    if (!e.isTrusted || resized || run.summary().finished) return
+    if (!e.isTrusted || run.summary().finished) return
     if (sizeChanged()) { lockOnResize(); return }
+    if (resized) lockOnResize()
     const next = run.summary().next
     if (!next) return
     const base = board.getBoundingClientRect()
@@ -121,6 +124,7 @@ export function mountCheckup({ t, close, inspect, copy, save, switchTest }) {
   }
   function complete() {
     if (resized || run.summary().finished) return
+    if (sizeChanged()) { lockOnResize(); return }
     run.finish({matches:field.value === testValue, elapsed:ms()})
     field.value = ''
     field.disabled = true
