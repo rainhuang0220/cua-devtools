@@ -108,8 +108,40 @@ function diffCanvas(a, b) {
   return { canvas, changed: (100 * changed / (canvas.width * canvas.height)).toFixed(2) }
 }
 
+function protocolLog(trace, row, t, esc) {
+  // A transcript can establish a request, a tool response and nothing further.
+  const s = row.step
+  const column = (label, value, color) =>
+    '<div class="logEvent ' + color + '"><i></i><span>' + label + '</span><b>' + esc(value) + '</b></div>'
+  const request = s.point ? '(' + pt(s.point) + ')' : t(s.action.replaceAll('_',' '), ({
+    click:'点击',right_click:'右键',double_click:'双击',type:'输入',key:'按键',drag:'拖拽',move:'移动',
+    observe:'观察',wait:'等待',scroll:'滚动'
+  })[s.action] || '操作')
+  const api = trace.source === 'OpenAI Responses'
+  const repeated = row.codes.includes('repeat')
+  const receipt = s.blocked ? t('Skipped','已跳过') : s.ok === false ? t('Error','错误') :
+    s.ok === true ? 'OK' : s.detail === 'Call output recorded' ? t('Output only','仅有返回记录') :
+    s.detail === 'Incomplete call output' ? t('Incomplete','不完整') : t('Missing','未记录')
+  const title = s.blocked ? t('Skipped after a tool error','在前序工具出错后跳过') :
+    s.ok === false ? t('The tool returned an error','工具返回错误') :
+    repeated ? t('Same point requested twice','再次请求相同坐标') :
+    api ? t('The model requested an action','模型请求了操作') :
+    t('The app state is unknown','未获得应用状态')
+  return '<div class="protocolLog"><span class="mono">' + esc(s.via) + '</span><strong>' +
+    title + '</strong><div class="logPath">' +
+    column(t('Request','请求'), request, 'requested') +
+    column(t('Tool result','工具回执'), receipt, s.blocked ? '' : s.ok === true ? 'verified' : s.ok === false ? 'failed' : '') +
+    column(t('App state','应用状态'), t('Unknown','未知'), '') +
+    '</div><p>' + (api ? t('“Completed” refers to generation. There is no independent outcome check.',
+      '“Completed” 表示指令已生成。记录中没有独立的结果验证。') :
+      t('The log omits screen content here. Verify the outcome in the app.', '记录中没有这一步的画面，请在应用里确认操作结果。')) +
+    '</p></div>'
+}
+
 function placeholder(trace, row, t, esc) {
   const s = row.step
+  if (['OpenAI Responses','Claude Messages'].includes(trace.source) && !s.check && !s.landed && !s.target && s.via)
+    return protocolLog(trace, row, t, esc)
   const note = trace.source.startsWith('Freefall') || trace.source.startsWith('DeskDive')
     ? t('This log does not store screenshots.', '这份日志没有保存截图。')
     : t('No screenshot attached to this step.', '这一步没有附带截图。')

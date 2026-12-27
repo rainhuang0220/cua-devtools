@@ -5,6 +5,8 @@ import { analyze, renderReport } from '../src/analyze.js'
 import { icon } from './icons.js'
 import { paintFrame } from './frame.js'
 import { inspect, actionName, statusName, statusIcon, pad, glyph } from './inspector.js'
+import messages from '../examples/messages.json'
+import responses from '../examples/responses.jsonl' with { type: 'text' }
 import freefall from '../examples/freefall.json'
 import deskdive from '../examples/deskdive.jsonl' with { type: 'text' }
 
@@ -18,6 +20,8 @@ for (const run of Object.values(runs)) {
 }
 runs.freefall = normalize(freefall)[0]
 runs.deskdive = parse(deskdive)[0]
+runs.responses = parse(responses)[0]
+runs.messages = normalize(messages)[0]
 const templates = Object.keys(runs)
 let unmount = null
 let local = []
@@ -48,13 +52,16 @@ function titleFor(key) {
     fixed: t('Send the launch brief · fixed', '发送发布简报 · 已修复'),
     empty: t('Enter a recipient', '输入收件人'),
     freefall: t('Repeated click · Freefall', '重复点击 · Freefall'),
-    deskdive: t('Paused action · DeskDive', '操作暂停 · DeskDive')
+    deskdive: t('Paused action · DeskDive', '操作暂停 · DeskDive'),
+    responses: t('Repeated request · Responses', '重复请求 · Responses'),
+    messages: t('Tool error · Messages', '工具报错 · Messages')
   })[key]
 }
 function demoName(key) {
   return ({
     miss: t('Missed click', '点击偏移'), fixed: t('Fixed click', '修复后'), empty: t('Lost input', '输入丢失'),
-    freefall: t('Repeated click', '重复点击'), deskdive: t('Blocked key', '按键被拦截')
+    freefall: t('Repeated click', '重复点击'), deskdive: t('Blocked key', '按键被拦截'),
+    responses: t('Repeated request', '重复请求'), messages: t('Tool error', '工具报错')
   })[key]
 }
 function findIssues() {
@@ -142,7 +149,8 @@ function renderStep() {
     '<button data-mode="' + m + '" aria-pressed="' + (m === mode) + '"' + (!both && (m !== mode || !s.before && !s.after) ? ' disabled' : '') +
     '>' + (i === 2 ? icon('diff',13) : '') + t(['Before','After','Diff'][i],['之前','之后','差异'][i]) + '</button>').join('')
   $('modes').hidden = !s.before && !s.after
-  $('marks').disabled = mode === 'diff' || !(s.target || s.point || s.landed)
+  $('marks').disabled = mode === 'diff' || !(s.target || s.point || s.landed) ||
+    !(s.normalized || screen || s.before || s.after)
   $('marks').setAttribute('aria-pressed', String(marks))
   $('inspection').innerHTML = inspect({ trace, row, demo, t, esc })
   paintFrame({ trace, row, mode, marks, t, esc })
@@ -279,7 +287,7 @@ function choose() {
       '<button data-local="' + i + '" class="option">' + icon('file') + '<span>' + esc(run.title) + '</span>' +
       (!demo && i === chosen ? icon('check') : '') + '</button>').join('') + '</div>' : '') +
     '<h3>' + t('Examples','示例') + '</h3>' + templates.map(key =>
-      '<button class="option" data-demo="' + key + '">' + icon(key === 'empty' ? 'type' : key === 'deskdive' ? 'key' : 'click') +
+      '<button class="option" data-demo="' + key + '">' + icon(key === 'empty' || key === 'messages' ? 'type' : key === 'deskdive' ? 'key' : 'click') +
       '<span>' + demoName(key) + '</span><small>' + esc(runs[key].source) + '</small>' + (demo === key ? icon('check') : '') +
       '</button>').join('') +
     '<button class="bordered wide" id="another">' + icon('folder') + t('Open a local trace','打开本地记录') + '</button>')
@@ -335,6 +343,10 @@ function quickstart() {
   show(t('Inspect a run','检查一次运行'),
     '<p>' + t('Drag in one JSON or JSONL file. The viewer works offline and reads only the file you pick.',
       '拖入单个 JSON 或 JSONL 文件。查看器可离线使用，仅读取你选中的文件。') + '</p>' +
+    '<h3>OpenAI Responses · Claude Messages</h3><p>' +
+    t('Open one chronological conversation. Only embedded screenshots are shown. Commands and text in the log are never executed.',
+      '按时间顺序打开一段对话，只展示内嵌截图，不执行记录中的指令。') +
+    ' <a target="_blank" rel="noopener noreferrer" href="' + repo + '/blob/main/docs/import.md">' + t('Export examples ↗','导出示例 ↗') + '</a></p>' +
     '<h3>Freefall · macOS</h3><code>~/Library/Application Support/Freefall/history.json</code>' +
     '<p>' + t('You can also open a run from runs/*.jsonl. These logs omit screenshots. Timing alone cannot prove success.',
       '也支持 runs/*.jsonl。原始日志不含截图，耗时无法证明操作成功。') +
@@ -348,7 +360,11 @@ function quickstart() {
     '</p><div class="modalBtns"><button class="bordered" id="example">' + icon('download') +
     t('Example JSON','示例 JSON') + '</button><button class="primary" id="pick">' + icon('folder') + t('Open trace','打开记录') + '</button></div>')
   $('pick').onclick = () => { modal.close(); $('file').click() }
-  $('example').onclick = () => save(JSON.stringify(demo ? runs[demo] : runs.miss), 'example.trace.json','application/json')
+  $('example').onclick = () => {
+    if (demo === 'messages') return save(JSON.stringify(messages, null, 2), 'messages.json', 'application/json')
+    if (demo === 'responses') return save(responses, 'responses.jsonl', 'application/x-ndjson')
+    save(JSON.stringify(demo ? runs[demo] : runs.miss), 'example.trace.json','application/json')
+  }
 }
 $('guide').onclick = $('start').onclick = quickstart
 $('keys').onclick = () => {

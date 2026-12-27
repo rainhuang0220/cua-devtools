@@ -2,7 +2,7 @@
 
 **Agent 说「邮件已发送」，实际点了「存草稿」。**
 
-在本地回放电脑操作，查看点击落点、页面变化和结果检查。支持 Playwright、Freefall、DeskDive 和自定义 JSON。
+在本地回放电脑操作，查看点击落点、页面变化和结果检查。可直接打开 OpenAI Responses、Claude Messages、Freefall、DeskDive 和 Playwright 记录。
 
 **[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · **[测试自己的 Agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [输入丢失示例](https://rainhuang0220.github.io/cua-devtools/#empty) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
 
@@ -25,10 +25,14 @@
 | 输入 | 可检查的信息 |
 | --- | --- |
 | [Playwright](src/playwright.js) | 目标范围、浏览器实际接收的点击、状态检查、可选的前后截图 |
+| [OpenAI Responses](https://rainhuang0220.github.io/cua-devtools/#responses) | 批量指令、重复坐标、首尾有记录的内嵌截图 |
+| [Claude Messages](https://rainhuang0220.github.io/cua-devtools/#messages) | 按 ID 匹配工具请求和回执，区分工具错误、跳过和缺少结果 |
 | Freefall · `~/Library/Application Support/Freefall/history.json` | 命令、执行结果、重复坐标与各阶段耗时 |
 | Freefall · `runs/*.jsonl` | 每次运行的耗时和完成记录 |
 | DeskDive 历史记录与 schema 1 事件流 | 已批准、已验证、策略拦截、用户接管与事件缺失 |
 | [自定义记录](examples/minimal.json) | 将自己的 Agent 接入，按需提供每一步的用量和费用 |
+
+有现成对话记录时，按时间顺序导出一次即可，无需重新运行 Agent。[Python 导出示例](docs/import.md)。查看器忽略远程图片链接和文件 ID。内嵌截图可能包含隐私，分享前请预览摘要。
 
 Freefall 和 DeskDive 示例按上游公开格式构造。日志里没有的截图不会被补画，指令中的坐标也不会当成真实落点。缺乏结果证据时标为「未验证」。
 

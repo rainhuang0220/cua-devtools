@@ -17,7 +17,7 @@ const help = 'CUA DevTools ' + pkg.version + '\n' + [
   '  cua-devtools check <file> [--strict] [--json]',
   '  cua-devtools report <file> [--link]         Print reviewed fields as Markdown or a URL',
   '',
-  'Use - for stdin. Inputs may be CUA JSON, Freefall or DeskDive logs.',
+  'Use - for stdin. Inputs include CUA, Freefall, DeskDive, OpenAI Responses and Claude Messages.',
   'An HTML replay can include screenshots and private text. Keep it private.',
   'Only report/check omit arbitrary text, frame data and absolute positions.',
   'Exit codes: 0 no failed steps, 1 failed step, 2 invalid input or usage.',

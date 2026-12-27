@@ -1,5 +1,6 @@
 import { ACTIONS, VERSION } from './analyze.js'
 import { fromDesktop } from './desktop.js'
+import { fromProtocols } from './protocols.js'
 
 export const MAX_BYTES = 64 * 1024 * 1024
 const MAX_STEPS = 25_000
@@ -13,7 +14,7 @@ const key = s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s)
 const string = s => typeof s === 'string' ? s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, 160) : undefined
 const bool = x => typeof x === 'boolean'
 const clocks = ['observation', 'transport', 'inference', 'line', 'dispatch', 'app_response', 'feedback', 'approval']
-const sources = ['CUA DevTools', 'Playwright', 'Agent check', 'Freefall History', 'Freefall Run', 'DeskDive History', 'DeskDive Events']
+const sources = ['CUA DevTools', 'Playwright', 'Agent check', 'Freefall History', 'Freefall Run', 'DeskDive History', 'DeskDive Events', 'OpenAI Responses', 'Claude Messages']
 
 function requireValue(condition, message) {
   if (!condition) throw new Error(message)
@@ -92,8 +93,8 @@ function cleanTrace(t, index) {
 export function normalize(input) {
   const data = Array.isArray(input) ? input : [input]
   requireValue(data.length > 0 && data.length <= MAX_RECORDS && data.every(record), 'Expected a non-empty list of event objects.')
-  const runs = data[0].format === VERSION ? data : fromDesktop(data)
-  requireValue(runs && runs.length > 0, 'Unsupported or empty recording. Choose a CUA trace, Freefall history/run or DeskDive history/events file.')
+  const runs = data[0].format === VERSION ? data : fromDesktop(data) ?? fromProtocols(data)
+  requireValue(runs && runs.length > 0, 'Unsupported or empty recording. Choose a CUA trace, Freefall, DeskDive, OpenAI Responses or Claude Messages file.')
   requireValue(runs.length <= MAX_RUNS && runs.reduce((n, t) => n + (t.steps?.length || 0), 0) <= MAX_STEPS,
     'Too many sessions or steps. Select a smaller time range.')
   return runs.map(cleanTrace)

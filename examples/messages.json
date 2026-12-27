@@ -1,0 +1,18 @@
+{
+  "messages": [
+    {
+      "role": "assistant",
+      "content": [
+        { "type": "tool_use", "toolset_name": "computer", "id": "a", "name": "left_click", "input": { "coordinate": [216, 160] } },
+        { "type": "tool_use", "toolset_name": "computer", "id": "b", "name": "type", "input": { "text": "example" } }
+      ]
+    },
+    {
+      "role": "user",
+      "content": [
+        { "type": "tool_result", "toolset_name": "computer", "tool_use_id": "a", "content": "OK" },
+        { "type": "tool_result", "toolset_name": "computer", "tool_use_id": "b", "is_error": true, "content": "The test window lost focus." }
+      ]
+    }
+  ]
+}

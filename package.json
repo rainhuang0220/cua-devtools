@@ -31,6 +31,7 @@
     "src",
     "docs/index.html",
     "docs/format.md",
+    "docs/import.md",
     "examples/*.mjs",
     "examples/*.html",
     "examples/*.json",

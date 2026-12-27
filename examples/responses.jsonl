@@ -1,0 +1,5 @@
+{"output":[{"type":"computer_call","call_id":"sample-1","status":"completed","actions":[{"type":"click","x":216,"y":160,"button":"left"},{"type":"type","text":"example"}],"id":"example-request-0","pending_safety_checks":[]}]}
+{"input":[{"type":"computer_call_output","call_id":"sample-1","output":{"type":"computer_screenshot","file_id":"offline-only"},"id":"example-result-1","status":"completed"}]}
+{"output":[{"type":"computer_call","call_id":"sample-2","status":"completed","actions":[{"type":"click","x":768,"y":548,"button":"left"}],"id":"example-request-2","pending_safety_checks":[]}]}
+{"input":[{"type":"computer_call_output","call_id":"sample-2","output":{"type":"computer_screenshot","file_id":"offline-only"},"id":"example-result-3","status":"completed"}]}
+{"output":[{"type":"computer_call","call_id":"sample-3","status":"completed","actions":[{"type":"click","x":768,"y":548,"button":"left"}],"id":"example-request-4","pending_safety_checks":[]}]}

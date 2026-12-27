@@ -25,12 +25,16 @@ Drop one JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cu
 | Input | What you can inspect | Try it |
 | --- | --- | --- |
 | [Playwright recorder](src/playwright.js) | Target bounds, delivered click, explicit state checks and optional before/after frames | [Missed click](https://rainhuang0220.github.io/cua-devtools/#miss) |
+| [OpenAI Responses](docs/import.md#openai-responses) | Computer actions, repeated requests and embedded screenshots at batch boundaries | [Repeated request](https://rainhuang0220.github.io/cua-devtools/#responses) |
+| [Claude Messages](docs/import.md#claude-messages) | Computer tool calls, errors and screenshots matched by ID | [Tool error](https://rainhuang0220.github.io/cua-devtools/#messages) |
 | Freefall for macOS · `~/Library/Application Support/Freefall/history.json` | Commands, reported outcomes, repeated coordinates and timing breakdowns | [Repeated click](https://rainhuang0220.github.io/cua-devtools/#freefall) |
 | Freefall · `runs/*.jsonl` | Timing and completion events for each run | [Fixture](examples/freefall-run.jsonl) |
 | DeskDive · history JSONL and schema 1 session events | Verified vs. approved, blocked actions, pauses and gaps | [Paused session](https://rainhuang0220.github.io/cua-devtools/#deskdive) |
 | [Custom trace](docs/format.md) | JSON from your own agent loop, including optional per-step tokens and cost | [Minimal example](examples/minimal.json) |
 
-Freefall and DeskDive examples use synthetic records based on their public formats. Those logs omit screenshots. A requested point alone cannot establish where the click landed. A step without outcome evidence stays **unverified**.
+Already have a Responses or Messages log? [Export the turns you already have](docs/import.md). No agent rerun is required. The examples use synthetic data. The viewer ignores remote image URLs and file IDs.
+
+Freefall and DeskDive examples use records based on their public formats. Those logs omit screenshots. A requested point alone cannot establish where the click landed. A step without outcome evidence stays **unverified**.
 
 ## Try it from the terminal
 
