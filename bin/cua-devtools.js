@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
+import { diagnose, calibrationReport } from '../src/calibration.js'
 import { reportLink } from '../src/share.js'
 import { parse, MAX_BYTES } from '../src/parse.js'
 import { safeSummary, markdown } from '../src/analyze.js'
@@ -13,6 +14,7 @@ const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url
 const help = 'CUA DevTools ' + pkg.version + '\n' + [
   '  cua-devtools                                Open the offline demo',
   '  cua-devtools doctor                         Open a local pointer and typing check',
+  '  cua-devtools calibrate [file] [--json]      Measure eight clicks or inspect a calibration',
   '  cua-devtools [view] <file> [--out run.html] [--no-open]',
   '  cua-devtools check <file> [--strict] [--json]',
   '  cua-devtools report <file> [--link]         Print reviewed fields as Markdown or a URL',
@@ -59,6 +61,22 @@ function launch(path, hash = '') {
 async function main(argv) {
   if (argv.includes('--help') || argv.includes('-h')) return console.log(help)
   if (argv.includes('--version') || argv.includes('-v')) return console.log(pkg.version)
+  if (argv[0] === 'calibrate') {
+    const args = argv.slice(1)
+    if (!args.length || (args.length === 1 && args[0] === '--no-open')) {
+      console.log(pathToFileURL(viewer).href + '#calibrate')
+      if (!args.length) launch(viewer, '#calibrate')
+      return
+    }
+    if (args.length > 2 || (args[1] && args[1] !== '--json') || args[0].startsWith('--'))
+      throw new Error('Use calibrate [file] [--json].')
+    const runs = await readInput(args[0])
+    if (runs.length !== 1) throw new Error('Expected one calibration trace.')
+    const summary = diagnose(runs[0])
+    console.log(args[1] ? JSON.stringify(summary) : calibrationReport(summary))
+    process.exitCode = summary.kind === 'aligned' && !summary.example ? 0 : 1
+    return
+  }
   if (argv[0] === 'doctor') {
     if (argv.length > 2 || (argv[1] && argv[1] !== '--no-open')) throw new Error('Use doctor [--no-open].')
     console.log(pathToFileURL(viewer).href + '#check')

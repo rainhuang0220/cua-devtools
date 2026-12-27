@@ -4,7 +4,7 @@
 
 Replay computer-use agents locally. See where a click landed, what changed on screen, and whether the app reached the state you expected.
 
-**[Open the interactive replay](https://rainhuang0220.github.io/cua-devtools/)** · **[Test your own agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [Empty input](https://rainhuang0220.github.io/cua-devtools/#empty) · [Download the offline viewer](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [简体中文](README.zh-CN.md)
+**[Open the interactive replay](https://rainhuang0220.github.io/cua-devtools/)** · **[Test your own agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [Measure drift](https://rainhuang0220.github.io/cua-devtools/#calibrate) · [Download the offline viewer](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [简体中文](README.zh-CN.md)
 
 [![A Playwright click lands 112 pixels left of Send. The tool returns OK, the state check fails, and a corrected run reaches Message sent.](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
 
@@ -17,6 +17,8 @@ In the [scripted browser demo](examples/mail.mjs), step 6 returns `OK`. The brow
 3. Inspect individual offsets, missed attempts and the field match. **Save JSON** for a regression test or **Inspect trace** to review each attempt.
 
 The page measures clicks it receives inside the grid, in CSS pixels. It cannot tell a human click from an agent click, observe clicks outside the grid or diagnose OS-level causes. Keyboard activations without coordinates count toward activation, never toward the distance median. The field is cleared when the test finishes. Only the match result goes into the trace.
+
+If the click keeps missing, [measure eight points](https://rainhuang0220.github.io/cua-devtools/#calibrate). Five clicks estimate the pattern and three test it. Compare a simulated [fixed shift](https://rainhuang0220.github.io/cua-devtools/#shift) with [1.2× scaling](https://rainhuang0220.github.io/cua-devtools/#scale). [Read the diagnostics](docs/calibration.md)
 
 ## Open a run
 
@@ -41,14 +43,15 @@ Freefall and DeskDive examples use records based on their public formats. Those 
 Node.js 20+ and Git. Install directly from the tagged GitHub release. The CLI has zero runtime dependencies.
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.2.0
+npx --yes github:rainhuang0220/cua-devtools#v0.3.0
 ```
 
 For repeated use, install once in your project.
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.2.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.3.0
 npx cua-devtools doctor
+npx cua-devtools calibrate
 npx cua-devtools view run.json
 npx cua-devtools check run.json --json
 npx cua-devtools report run.json > issue.md

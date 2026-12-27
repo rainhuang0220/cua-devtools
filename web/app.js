@@ -1,4 +1,5 @@
 import { encodeReport, decodeReport, analysisLink } from '../src/share.js'
+import { mountCalibration } from './calibration.js'
 import { mountCheckup } from './checkup.js'
 import { parse, normalize, MAX_BYTES } from '../src/parse.js'
 import { analyze, renderReport } from '../src/analyze.js'
@@ -169,9 +170,10 @@ function leaveCheckup() {
   if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (trace.source === 'Shared report' ? '#report=' + encodeReport(trace, result) : demo ? '#' + demo : ''))
   refresh()
 }
-function testAgent() {
+const checks = ['check','calibrate','shift','scale']
+function testAgent(key='check') {
   stop()
-  if (unmount) return
+  if (unmount) unmount()
   modal.close()
   if (expanded) focus()
   $('viewer').hidden = true
@@ -180,13 +182,14 @@ function testAgent() {
   $('open').hidden = true
   $('guide').hidden = true
   $('checkup').hidden = false
-  unmount = mountCheckup({t, copy, save, close:leaveCheckup, inspect:run => {
+  const mount = key === 'check' ? mountCheckup : mountCalibration
+  unmount = mount({t, copy, save, close:leaveCheckup, switchTest:testAgent, example:key, inspect:run => {
     local = [...normalize(run), ...local]
     load(null)
   }})
-  if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + '#check')
+  if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + '#' + key)
 }
-$('doctor').onclick = testAgent
+$('doctor').onclick = () => testAgent()
 
 function load(key, view = 0, override, report) {
   leaveCheckup()
@@ -424,12 +427,12 @@ else {
   if (key.startsWith('report=')) openReport(key)
   else {
     load(templates.includes(key) ? key : 'miss')
-    if (key === 'check') testAgent()
+    if (checks.includes(key)) testAgent(key)
   }
 }
 window.addEventListener('hashchange', () => {
   if (location.hash.startsWith('#report=')) openReport(location.hash.slice(1))
-  else if (location.hash === '#check') testAgent()
+  else if (checks.includes(location.hash.slice(1))) testAgent(location.hash.slice(1))
   else if (templates.includes(location.hash.slice(1))) load(location.hash.slice(1))
 })
 

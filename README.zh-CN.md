@@ -4,7 +4,7 @@
 
 在本地回放电脑操作，查看点击落点、页面变化和结果检查。可直接打开 OpenAI Responses、Claude Messages、Freefall、DeskDive 和 Playwright 记录。
 
-**[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · **[测试自己的 Agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [输入丢失示例](https://rainhuang0220.github.io/cua-devtools/#empty) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
+**[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · **[测试自己的 Agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [测量偏移](https://rainhuang0220.github.io/cua-devtools/#calibrate) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
 
 [![回放一次偏左 112 像素的点击，并对比修复后的结果](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
 
@@ -17,6 +17,8 @@
 3. 查看每次偏移、未命中次数和输入值是否匹配。点击「保存 JSON」可留作回归样例，点击「查看记录」可逐步复盘。
 
 页面只测量网格内收到的点击，单位为 CSS 像素。它不能辨别点击者、观测网格外的点击或定位操作系统层面的原因。没有指针坐标的键盘激活不参与距离中位数计算。完成时清空测试输入，记录只保存比对结果。
+
+总是点偏时，试试[八点测量](https://rainhuang0220.github.io/cua-devtools/#calibrate)。前五个点估算偏移规律，后三个点独立复核。可对照[固定偏移示例](https://rainhuang0220.github.io/cua-devtools/#shift)和[缩放偏差示例](https://rainhuang0220.github.io/cua-devtools/#scale)。结果只适用于当前测试网格，不会改变系统设置。
 
 ## 打开自己的记录
 
@@ -41,14 +43,15 @@ Freefall 和 DeskDive 示例按上游公开格式构造。日志里没有的截�
 需要 Node.js 20+ 和 Git，直接使用 GitHub 上的版本。
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.2.0
+npx --yes github:rainhuang0220/cua-devtools#v0.3.0
 ```
 
 在项目里安装一次后，可以反复使用。
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.2.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.3.0
 npx cua-devtools doctor
+npx cua-devtools calibrate
 npx cua-devtools view run.json
 npx cua-devtools check run.json --json
 npx cua-devtools report run.json > issue.md

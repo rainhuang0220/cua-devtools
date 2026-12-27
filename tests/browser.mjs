@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { record, parse } from 'cua-devtools'
+import { record, parse, diagnose } from 'cua-devtools'
 import { mkdtemp, readFile, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -144,6 +144,54 @@ try {
   assert.deepEqual(calls,[])
   assert.deepEqual(errors,[])
   console.log('PASS structural link · no input text, images or absolute points, malformed links rejected')
+
+  await p.goto(url + '#calibrate')
+  await p.waitForSelector('#aim')
+  const aim = async (n,transform) => {
+    assert.equal(await text('#aim b'),String(n))
+    const grid = await p.locator('#calibrationBoard').boundingBox()
+    const c = await p.locator('#aim').boundingBox()
+    const [x,y] = transform(c.x+c.width/2-grid.x,c.y+c.height/2-grid.y,grid)
+    await p.mouse.click(grid.x+x,grid.y+y)
+  }
+  const measure = async transform => {
+    for (let i=1;i<=8;i++) await aim(i, transform)
+    const file = p.waitForEvent('download')
+    await click('#saveCal')
+    const raw = await readFile(await (await file).path(),'utf8')
+    assert.doesNotMatch(raw,/image\/|example.invalid/)
+    return diagnose(parse(raw)[0])
+  }
+  const shift = await measure((x,y)=>[x+87,y-18])
+  assert.equal(shift.kind,'shift')
+  assert.ok(Math.abs(shift.offset[0]-87)<1 && Math.abs(shift.offset[1]+18)<1)
+  assert.ok(shift.holdoutMax<2)
+  await click('#inspectCal')
+  assert.match(await text('#subtitle'),/8 failed/)
+  await click('#doctor')
+  await click('#openCal')
+  await click('#demoShift')
+  assert.match(await text('#required'),/Simulated/)
+  assert.equal(await p.isVisible('#saveCal'),false)
+  await click('#startCal')
+  const scale = await measure((x,y,g)=>[1.2*x-g.width*.1, 1.2*y-g.height*.1])
+  assert.equal(scale.kind,'scale')
+  assert.ok(scale.scale.every(s=>Math.abs(s-1.2)<.01))
+  assert.ok(scale.holdoutMax<2)
+  await click('#reset')
+  await aim(1,(x,y)=>[x,y])
+  await p.setViewportSize({width:1180,height:810})
+  await p.waitForSelector('#aim[hidden]',{state:'attached'})
+  assert.match(await text('#required'),/Size changed/)
+  await click('#startCal')
+  const aligned = await measure((x,y)=>[x,y])
+  assert.equal(aligned.kind,'aligned')
+  await click('#switchTest')
+  await p.waitForSelector('#board')
+  await click('#backViewer')
+  assert.deepEqual(calls,[])
+  assert.deepEqual(errors,[])
+  console.log('PASS calibration · offsets',shift.offset,'scale',scale.scale,'validation residuals',shift.holdoutMax,scale.holdoutMax)
 
   const page = await browser.newPage({viewport:{width:700,height:450}})
   await page.setContent('<button style="position:absolute;left:50px;top:200px;width:100px;height:40px" data-cua-label="Left">Left</button>' +

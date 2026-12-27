@@ -259,3 +259,30 @@ code,#preview{display:block;width:100%;padding:12px;border:1px solid var(--line)
  .protocolLog strong{font-size:16px}.logPath{margin:5px 0}.logEvent i{margin-bottom:0}
  .logEvent span,.protocolLog p{font-size:10px}.logEvent b{font-size:11px}.protocolLog p{width:92%}
 }
+
+.probeNav{display:flex;gap:8px;flex-shrink:0}
+#openCal{color:#ff9d79}
+#calibrationBoard{height:clamp(315px,100dvh - 455px,560px);position:relative;overflow:hidden;cursor:crosshair;touch-action:manipulation;user-select:none;background:linear-gradient(90deg,transparent 49.9%,#ffffff08 50%,transparent 50.1%),linear-gradient(transparent 49.8%,#ffffff08 50%,transparent 50.2%),radial-gradient(#41444b 1px,transparent 1px) 0 0/18px 18px,#121316}
+#calibrationBoard.inactive{cursor:default}
+#vectors,#aim{position:absolute;pointer-events:none}
+#vectors{inset:0}
+#aim{color:#ff8053;border:3px solid currentColor;width:46px;height:46px;border-radius:50%;background:radial-gradient(currentColor 0 4px,#15171a 4.5px 10px,transparent 10.5px);transform:translate(-50%,-50%);box-shadow:0 0 0 8px #ff80531f}
+#aim::before,#aim::after{content:'';position:absolute;top:50%;left:50%;width:24px;height:2px;transform:translate(-50%,-50%);box-shadow:24px 0,-24px 0}
+#aim::after{transform:translate(-50%,-50%) rotate(90deg)}
+#aim b{position:absolute;left:45px;bottom:42px;background:#ff8053;color:#131418;border-radius:5px;padding:1px 6px;font:700 13px var(--mono)}
+.plotKey{border-top:1px solid var(--line);border-bottom:0;justify-content:flex-start;gap:18px;color:#b8bbc3;font-size:12px}
+.plotKey span{display:flex;gap:6px;align-items:center}
+.plotKey i{width:9px;height:9px;border:1.5px solid var(--green);border-radius:50%}
+.plotKey span:nth-child(2) i{background:#ff825b;border-color:#ff825b}
+#progress{margin-left:auto;gap:5px}
+#progress i{width:14px;height:5px;border:0;border-radius:1px;background:#393b43}
+#progress .filled{background:var(--green)}
+#progress .next{background:#ff825b}
+.calPrompt{margin-top:16px}
+@media(max-width:700px){
+ .probeNav button{font-size:12px;margin-top:10px;padding:6px 9px}
+ .plotKey{gap:8px;font-size:10px}
+ #progress{gap:2px}#progress i{width:7px}
+ #calibrationBoard{height:300px}
+}
+@media(max-width:370px){#progress{display:none}}

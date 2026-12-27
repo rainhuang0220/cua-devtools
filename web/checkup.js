@@ -6,7 +6,7 @@ const names = ['A','B','C']
 const format = val => (val > 0 ? '+' : '') + +(val.toFixed(1))
 const rounded = n => Number(n.toFixed(1))
 
-export function mountCheckup({ t, close, inspect, copy, save }) {
+export function mountCheckup({ t, close, inspect, copy, save, switchTest }) {
   const root = $('checkup')
   const prompt = t(
     'Use only the test area in this tab. Click the centers of A, B, then C. If a target stays orange, retry it once. Type ORBIT-42 in Test input, click Finish once, then stop. Do not open other tabs or apps.',
@@ -14,7 +14,8 @@ export function mountCheckup({ t, close, inspect, copy, save }) {
   )
   root.innerHTML = '<div class="probeHead"><div><h1>' + t('Check your agent', '检测你的 Agent') + '</h1><p>' +
     t('Test pointer placement and typing in this tab. No SDK or desktop access needed.', '在此页检测点击位置和输入结果，无需安装 SDK 或授予桌面访问权限。') +
-    '</p></div><button id="backViewer" class="bordered">' + icon('left') + t('Back to viewer','返回回放') + '</button></div>' +
+    '</p></div><div class="probeNav"><button class="bordered" id="openCal">' + icon('target') + t('Measure drift','测量偏移') +
+    '</button><button id="backViewer" class="bordered">' + icon('left') + t('Back to viewer','返回回放') + '</button></div></div>' +
     '<div class="box directions"><div><h3>' + icon('copy') + t('Give your agent this instruction', '把这段指令交给你的 Agent') +
     '</h3><textarea readonly id="taskPrompt" aria-label="' + t('Test prompt','测试指令') + '"></textarea></div>' +
     '<button id="copyPrompt" class="primary">' + icon('copy') + t('Copy prompt', '复制指令') + '</button></div>' +
@@ -32,6 +33,7 @@ export function mountCheckup({ t, close, inspect, copy, save }) {
   $('taskPrompt').value = prompt
   $('copyPrompt').onclick = () => copy(prompt,$('copyPrompt'),$('taskPrompt'))
   $('backViewer').onclick = close
+  $('openCal').onclick = () => switchTest('calibrate')
 
   const board = $('board')
   const field = $('testInput')
