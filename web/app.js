@@ -1,3 +1,4 @@
+import { openRecording } from './input.js'
 import { stepCard } from '../src/card.js'
 import { drawCard } from './card.js'
 import { encodeReport, decodeReport, analysisLink } from '../src/share.js'
@@ -6,6 +7,7 @@ import { mountCheckup } from './checkup.js'
 import { parse, normalize, MAX_BYTES } from '../src/parse.js'
 import { analyze, renderReport } from '../src/analyze.js'
 import { icon } from './icons.js'
+import { playwrightLog } from './playwright-log.js'
 import { paintFrame } from './frame.js'
 import { inspect, actionName, statusName, statusIcon, pad, glyph } from './inspector.js'
 import messages from '../examples/messages.json'
@@ -17,7 +19,7 @@ const $ = id => document.getElementById(id)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c])
 let zh = navigator.language.toLowerCase().startsWith('zh')
 const t = (en, cn) => zh ? cn : en
-const { frames, runs } = JSON.parse($('demos').textContent)
+const { frames, runs, playwrightZip } = JSON.parse($('demos').textContent)
 for (const run of Object.values(runs)) {
   for (const key of Object.keys(run.frames)) run.frames[key] = frames[run.frames[key]]
 }
@@ -49,11 +51,13 @@ function button(id, svg, label, hide = false) {
   node.setAttribute('aria-label', label)
 }
 function titleFor(key) {
+  if (!key && trace.source==='Playwright trace') return t('Calls and assertions','调用与断言')
   if (!key) return trace.source === 'Shared report' ? t('Shared report', '分享报告') : trace.title
   return ({
     miss: t('Send the launch brief', '发送发布简报'),
     fixed: t('Send the launch brief · fixed', '发送发布简报 · 已修复'),
     empty: t('Enter a recipient', '输入收件人'),
+    playwright: t('Failed assertion · Playwright', '断言失败 · Playwright'),
     freefall: t('Repeated click · Freefall', '重复点击 · Freefall'),
     deskdive: t('Paused action · DeskDive', '操作暂停 · DeskDive'),
     responses: t('Repeated request · Responses', '重复请求 · Responses'),
@@ -63,6 +67,7 @@ function titleFor(key) {
 function demoName(key) {
   return ({
     miss: t('Missed click', '点击偏移'), fixed: t('Fixed click', '修复后'), empty: t('Lost input', '输入丢失'),
+    playwright: t('Failed assertion','断言失败'),
     freefall: t('Repeated click', '重复点击'), deskdive: t('Blocked key', '按键被拦截'),
     responses: t('Repeated request', '重复请求'), messages: t('Tool error', '工具报错')
   })[key]
@@ -102,9 +107,10 @@ function refresh() {
   $('tip').innerHTML = icon('shield',15) + (trace.source === 'Shared report' ? t('Values come from this link. No screenshots or source text.','结果来自链接，未附带截图或源文本。') : demo ? (
     trace.source === 'Playwright' ? t('Scripted Playwright demo in a local mailbox. No email was sent.', 'Playwright 脚本录制自本地测试邮箱，未发送真实邮件。') :
       t('Synthetic log using the upstream format. No screenshots are stored.', '按上游格式构造的日志样例，不含截图。')
-  ) : t('Processed in this tab. Your trace stays on your device.', '文件仅在当前标签页处理。'))
+  ) : trace.source==='Playwright trace' ? t('Only browser events and assertions. Attachments and screenshot files are skipped.', '仅读取调用与断言。跳过附件与截图文件。') :
+    t('Processed in this tab. Your trace stays on your device.', '文件仅在当前标签页处理。'))
   $('start').innerHTML = t('Record your own run','录制自己的操作') + icon('arrow',14)
-  $('drop').innerHTML = icon('upload',32) + t('Drop a JSON or JSONL trace','放入 JSON 或 JSONL 记录')
+  $('drop').innerHTML = icon('upload',32) + t('Drop JSON, JSONL or Playwright trace.zip','放入 JSON、JSONL 或 Playwright trace.zip')
   $('range').max = total
   $('range').setAttribute('aria-label',t('Go to step', '跳至步骤'))
   $('speed').title = t('Change playback speed','更改回放速度')
@@ -156,8 +162,13 @@ function renderStep() {
     !(s.normalized || screen || s.before || s.after)
   $('marks').setAttribute('aria-pressed', String(marks))
   $('inspection').innerHTML = inspect({ trace, row, demo, t, esc })
-  paintFrame({ trace, row, mode, marks, t, esc })
+  const eventLog = trace.source === 'Playwright trace' ? playwrightLog(result.rows,index,t) : null
+  paintFrame({ trace, row, mode, marks, t, esc, eventLog })
 }
+$('frame').addEventListener('click', e=>{
+  const target=e.target.closest('[data-call]')
+  if (target) goto(Number(target.dataset.call))
+})
 
 function leaveCheckup() {
   if (!unmount) return
@@ -375,8 +386,13 @@ $('report').onclick = () => {
 
 function quickstart() {
   show(t('Inspect a run','检查一次运行'),
-    '<p>' + t('Drag in one JSON or JSONL file. The viewer works offline and reads only the file you pick.',
-      '拖入单个 JSON 或 JSONL 文件。查看器可离线使用，仅读取你选中的文件。') + '</p>' +
+    '<p>' + t('Drop a JSON, JSONL or Playwright trace.zip file. Only the file you select is read.',
+      '拖入单个 JSON、JSONL 或 Playwright trace.zip 文件。仅读取你选中的文件。') + '</p>' +
+    '<h3>Playwright · trace.zip</h3><p>' +
+    t('Inspect calls, input points and test assertions. The importer ignores screenshot files and network logs. A requested point cannot prove where a click landed.',
+      '检查浏览器调用、请求位置和测试断言。导入时忽略截图文件及网络日志。请求位置不能证明真实落点。') +
+    ' <a target="_blank" rel="noopener noreferrer" href="https://rainhuang0220.github.io/cua-devtools/playwright/'+(zh?'zh/':'')+'">' +
+    t('Make a short Markdown report ↗','生成 Markdown 摘要 ↗') + '</a></p>' +
     '<h3>OpenAI Responses · Claude Messages</h3><p>' +
     t('Open one chronological conversation. Only embedded screenshots are shown. Commands and text in the log are never executed.',
       '按时间顺序打开一段对话，只展示内嵌截图，不执行记录中的指令。') +
@@ -392,9 +408,10 @@ function quickstart() {
     ' <a target="_blank" rel="noopener noreferrer" href="' + repo + '#record-a-run">' + t('SDK example ↗','SDK 示例 ↗') +
     '</a></p><code>' + command + '</code><p>' + t('After installation, the CLI runs locally. Exit 1 flags a failed step.', 'CLI 安装后在本地运行。退出码 1 表示检测到失败步骤。') +
     '</p><div class="modalBtns"><button class="bordered" id="example">' + icon('download') +
-    t('Example JSON','示例 JSON') + '</button><button class="primary" id="pick">' + icon('folder') + t('Open trace','打开记录') + '</button></div>')
+    (demo === 'playwright' ? t('Example ZIP','示例 ZIP') : t('Example JSON','示例 JSON')) + '</button><button class="primary" id="pick">' + icon('folder') + t('Open trace','打开记录') + '</button></div>')
   $('pick').onclick = () => { modal.close(); $('file').click() }
   $('example').onclick = () => {
+    if (demo === 'playwright') return save(Uint8Array.from(atob(playwrightZip),c=>c.charCodeAt(0)), 'example-trace.zip','application/zip')
     if (demo === 'messages') return save(JSON.stringify(messages, null, 2), 'messages.json', 'application/json')
     if (demo === 'responses') return save(responses, 'responses.jsonl', 'application/x-ndjson')
     save(JSON.stringify(demo ? runs[demo] : runs.miss), 'example.trace.json','application/json')
@@ -421,12 +438,14 @@ async function openFile(file) {
   stop()
   try {
     if (file.size > MAX_BYTES) throw new Error(t('Trace limit is 64 MiB.', '记录上限为 64 MiB。'))
-    const text = new TextDecoder('utf-8',{ fatal:true }).decode(await file.arrayBuffer())
+    const bytes = await file.arrayBuffer()
     if (seq !== fileId) return
-    local = parse(text)
+    const parsed = await openRecording(bytes)
+    if (seq !== fileId) return
+    local = parsed
     load(null)
     if (local.length > 1) choose()
-  } catch (e) { message(e.message) }
+  } catch (e) { if (seq === fileId) message(e.message) }
 }
 $('open').onclick = () => { stop(); $('file').click() }
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = '' }

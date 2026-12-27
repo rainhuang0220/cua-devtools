@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101113">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Local computer-use agent debugger. Replay screenshots, inspect actual clicks and verify outcomes. Inspect Responses, Claude Messages, Freefall, DeskDive and our Playwright recordings without uploading them.">
+<meta name="description" content="Local computer-use agent debugger. Replay screenshots, inspect actual clicks and verify outcomes. Inspect Playwright trace.zip, Responses, Claude Messages, Freefall and DeskDive recordings without uploading them.">
 <link rel="canonical" href="https://rainhuang0220.github.io/cua-devtools/">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:type" content="website">
@@ -82,14 +82,14 @@
 <dialog id="modal" aria-labelledby="dialog-title"></dialog>
 <div role="status" id="toast" hidden></div>
 <div id="drop" hidden></div>
-<input type="file" id="file" accept=".json,.jsonl,.ndjson,application/json" hidden>
+<input type="file" id="file" accept=".json,.jsonl,.ndjson,.trace,.zip,application/zip,application/json" hidden>
 <noscript>
   <style>body>header,#viewer{display:none}</style>
   <article style="max-width:700px;margin:10vh auto;padding:24px">
     <h1>CUA DevTools</h1>
     <p>Replay a computer-use run locally. Inspect the requested point, recorded click, tool status and application check separately. The interactive viewer needs JavaScript.</p>
     <p>The demo delivers a Playwright click 112 CSS pixels left of the Send button. The tool returns OK, the draft count increases and the receipt check fails.</p>
-    <p>Open JSON or JSONL from OpenAI Responses, Claude Messages, Freefall, DeskDive or the CUA DevTools recorder. Keep traces private. A screenshot can contain everything visible on screen.</p>
+    <p>Open a Playwright trace.zip, or JSON or JSONL from OpenAI Responses, Claude Messages, Freefall, DeskDive or the CUA DevTools recorder. Keep traces private. A screenshot can contain everything visible on screen.</p>
     <p><a class="primary" href="https://github.com/rainhuang0220/cua-devtools">Read the quickstart on GitHub</a></p>
     <p><a href="https://rainhuang0220.github.io/cua-devtools/coordinates/">Convert screenshot coordinates ↗</a></p>
   </article>

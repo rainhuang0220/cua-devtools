@@ -10,6 +10,8 @@
 
 进入示例，第 6 步调用返回 `OK`，浏览器接收到的点击坐标为 `(856, 555)`，比「发送」按钮中心向左偏了 **112 个 CSS 像素**。点「差异」能看见草稿数增加。点「对比修复后的运行」能看见邮件发送成功的回执。[示例脚本](examples/mail.mjs)只操作本地测试页面，不发送邮件。
 
+**已有 Playwright `trace.zip`？** [直接生成 Markdown](https://rainhuang0220.github.io/cua-devtools/playwright/zh/)，只截取首次失败附近的步骤。输出不含截图、输入内容、原始网址和源码。
+
 ## 无需 SDK 的自测
 
 1. 在 Agent 可操作的浏览器中打开[自测页](https://rainhuang0220.github.io/cua-devtools/#check)。
@@ -24,11 +26,12 @@
 
 ## 打开自己的记录
 
-把一个 JSON 或 JSONL 文件拖进[查看器](https://rainhuang0220.github.io/cua-devtools/)。无需登录、API Key 或后端。Playwright 自带的 `trace.zip` 可以用 [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer) 打开。敏感环境可下载 HTML，断网后在本地打开。
+把 Playwright `trace.zip`、JSON 或 JSONL 文件拖进[查看器](https://rainhuang0220.github.io/cua-devtools/)。无需登录、API Key 或后端。敏感环境可下载 HTML，断网后在本地打开。
 
 | 输入 | 可检查的信息 |
 | --- | --- |
-| Playwright · [Python](python/README.md) / [JavaScript](src/playwright.js) | 目标范围、浏览器实际接收的点击、状态检查、可选的前后截图 |
+| [Playwright `trace.zip`](docs/playwright.md) | 浏览器调用、请求坐标、超时错误和单独记录的断言。跳过截图文件与网络日志。[断言失败示例](https://rainhuang0220.github.io/cua-devtools/#playwright) |
+| Playwright 录制器 · [Python](python/README.md) / [JavaScript](src/playwright.js) | 目标范围、浏览器实际接收的点击、状态检查、可选的前后截图 |
 | [OpenAI Responses](https://rainhuang0220.github.io/cua-devtools/#responses) | 批量指令、重复坐标、首尾有记录的内嵌截图 |
 | [Claude Messages](https://rainhuang0220.github.io/cua-devtools/#messages) | 按 ID 匹配工具请求和回执，区分工具错误、跳过和缺少结果 |
 | Freefall · `~/Library/Application Support/Freefall/history.json` | 命令、执行结果、重复坐标与各阶段耗时 |
@@ -65,18 +68,18 @@ node skills/debug-computer-use/scripts/inspect.mjs examples/minimal.json
 需要 Node.js 20+ 和 Git，直接使用 GitHub 上的版本。
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.3.0
+npx --yes github:rainhuang0220/cua-devtools#v0.4.0
 ```
 
 在项目里安装一次后，可以反复使用。
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.3.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.0
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json
 npx cua-devtools check run.json --json
-npx cua-devtools report run.json > issue.md
+npx cua-devtools report trace.zip > issue.md
 npx cua-devtools report run.json --link
 ```
 

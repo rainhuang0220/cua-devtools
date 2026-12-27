@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from playwright.async_api import async_playwright
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 from cua_devtools import AsyncRecorder, Recorder
 
@@ -48,6 +48,28 @@ class SyncRecording(unittest.TestCase):
         page = self.page = self.browser.new_page(viewport={"width": 720, "height": 400})
         page.set_content(PAGE)
         self.addCleanup(page.close)
+
+    def test_native_trace_zip(self):
+        with tempfile.TemporaryDirectory() as root:
+            archive = Path(root) / "trace.zip"
+            tracing = self.page.context.tracing
+            tracing.start(screenshots=True, snapshots=True)
+            self.page.fill("#email", SECRET)
+            self.page.mouse.click(100, 200)
+            with self.assertRaises(AssertionError):
+                expect(self.page.locator("#send")).to_be_disabled(timeout=180)
+            tracing.stop(path=archive)
+            result = subprocess.run(
+                ["node", "bin/cua-devtools.js", "check", str(archive), "--json"],
+                text=True, capture_output=True, cwd=ROOT, timeout=10,
+            )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertNotIn(SECRET, result.stdout + result.stderr)
+            data = json.loads(result.stdout)[0]
+            self.assertEqual(data["counts"]["failed"], 1)
+            self.assertEqual(data["counts"]["verified"], 0)
+            self.assertEqual(data["steps"][1]["status"], "unverified")
+            self.assertNotIn("fromCenterPx", data["steps"][1])
 
     def test_wrong_button_retry_and_private_output(self):
         r = Recorder(self.page)

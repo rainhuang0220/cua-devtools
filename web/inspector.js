@@ -44,6 +44,16 @@ export function inspect({ trace, row, demo, t, esc }) {
   let title = first ? issueText(first, t) : s.label || action
   let hint = first ? issueText(first, t, 1) : ''
   if (delta?.outside) title = t(deltaLabel(delta,t) + (Math.abs(delta.dx) < 1 || Math.abs(delta.dy) < 1 ? ' of target' : ' from center'), '偏离目标 ' + Math.round(delta.distance) + ' px')
+  if (trace.source==='Playwright trace') {
+    if (s.action==='verify' && s.check) {
+      title = s.check.pass ? t('Assertion passed','断言通过') : t('Assertion failed','断言失败')
+      hint = t('Playwright Test recorded this result. Inspect the preceding call without assuming it caused the result.',
+        '此处显示 Playwright Test 的断言结果。可以检查前一步调用，不能仅凭先后顺序确定因果。')
+    } else if (s.point && !s.landed && s.ok !== false) {
+      hint = t('This is a requested coordinate from the trace. Playwright did not record a delivered event here.',
+        '记录中只有 Playwright 请求的坐标，没有实际投递到页面的点击事件。')
+    }
+  }
   if (demo === 'miss' && index === 5) {
     hint = t('The agent reported “Email sent”. The page saved a draft instead.', 'Agent 声称「邮件已发送」，页面实际保存了草稿。')
   } else if (demo === 'fixed' && index === 5) {

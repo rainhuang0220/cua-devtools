@@ -9,6 +9,8 @@ Have a log already? Drop one conversation into the [viewer](https://rainhuang022
 
 Export **one conversation per file, oldest first**. Include each call and result once. Appending the entire conversation after every turn duplicates IDs and makes it ambiguous which result belongs to which call. Streaming deltas, code-execution transcripts and arbitrary tool names are outside the supported formats.
 
+For a Playwright archive, [import `trace.zip` directly](playwright.md). No conversion script is required.
+
 ## OpenAI Responses
 
 Save the `computer_call` items your loop receives and the `computer_call_output` items your driver returns. A Response alone still shows the actions the model requested. Include the matching output for an after-frame. Keep each pair in order.

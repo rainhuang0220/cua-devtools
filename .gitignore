@@ -4,6 +4,10 @@ node_modules/
 *.trace.json
 *.trace.html
 *.trace.jsonl
+*.zip
+!examples/playwright.zip
+*.trace
+playwright/.cache/
 runs/
 playwright-report/
 test-results/

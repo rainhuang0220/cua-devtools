@@ -1,6 +1,6 @@
 {
   "name": "cua-devtools",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Replay computer-use agents locally. Catch missed clicks, empty inputs and unverified success.",
   "type": "module",
   "license": "MIT",
@@ -32,11 +32,13 @@
     "docs/index.html",
     "docs/format.md",
     "docs/import.md",
+    "docs/playwright.md",
     "docs/calibration.md",
     "examples/*.mjs",
     "examples/*.html",
     "examples/*.json",
     "examples/*.jsonl",
+    "examples/playwright.zip",
     "docs/OFL.txt",
     "SECURITY.md"
   ],
@@ -44,7 +46,7 @@
     "demo": "node examples/mail.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.js",
-    "test:browser": "node tests/browser.mjs && node tests/coordinates-browser.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/coordinates-browser.mjs && node tests/native-browser.mjs",
     "check": "npm run build && npm test && npm run test:browser"
   },
   "devDependencies": {

@@ -33,7 +33,7 @@ export const issues = {
   dry: ['Dry run', 'This step was simulated. It cannot confirm a real application change.']
 }
 
-function repeated(steps, i) {
+function repeated(steps, i, source) {
   const s = steps[i]
   const p = s.landed || s.point
   if (!isClick(s.action) || !p || s.check?.pass === true || s.dryRun || s.blocked) return false
@@ -41,6 +41,7 @@ function repeated(steps, i) {
     const other = steps[j]
     if (other.check?.pass === true || ['gap', 'stop', 'pause'].includes(other.action)) break
     if (['observe', 'wait', 'done'].includes(other.action)) continue
+    if (source==='Playwright trace' && s.via!==other.via) return false
     const q = other.landed || other.point
     return !!q && other.action === s.action && other.display === s.display &&
       other.normalized === s.normalized && !other.dryRun && !other.blocked &&
@@ -65,7 +66,7 @@ export function analyze(trace) {
     }
     if (s.action === 'gap') codes.push('gap')
     if (s.action === 'pause') codes.push('paused')
-    if (repeated(steps, i)) codes.push('repeat')
+    if (repeated(steps, i, trace.source)) codes.push('repeat')
     if (s.action === 'done' && s.ok !== false && !s.check && last !== 'verified') codes.push('claim')
 
     let status = 'info'

@@ -10,6 +10,8 @@ Replay computer-use agents locally. See where a click landed, what changed on sc
 
 In the [scripted browser demo](examples/mail.mjs), step 6 returns `OK`. The browser delivered a click at `(856, 555)`, **112 CSS pixels left** of the Send button’s center. Select **Diff** to see the draft count increase. Select **Compare fixed run** to see the receipt appear. The mailbox is a local fixture. No message leaves your machine.
 
+**Already have a Playwright `trace.zip`?** [Make a Markdown report](https://rainhuang0220.github.io/cua-devtools/playwright/) from the steps around the first failure. Keep screenshots, input values, URLs and source files out of the issue.
+
 ## Test your agent without an SDK
 
 1. Open the [pointer and typing check](https://rainhuang0220.github.io/cua-devtools/#check) in the browser your agent controls.
@@ -24,11 +26,12 @@ If the click keeps missing, [measure eight points](https://rainhuang0220.github.
 
 ## Open a run
 
-Drop one JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cua-devtools/). For native Playwright `trace.zip` archives, use [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer). No signup, model key or backend. To work fully offline, save the [standalone HTML](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) and open it locally.
+Drop a Playwright `trace.zip`, JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cua-devtools/). No signup, model key or backend. To work fully offline, save the [standalone HTML](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) and open it locally.
 
 | Input | What you can inspect | Try it |
 | --- | --- | --- |
-| Playwright · [Python](python/README.md) and [JavaScript](src/playwright.js) | Target bounds, delivered click, explicit state checks and optional before/after frames | [Missed click](https://rainhuang0220.github.io/cua-devtools/#miss) |
+| [Playwright `trace.zip`](docs/playwright.md) | API calls, requested points, errors and test assertions. Screenshot and network files are skipped. | [Failed assertion](https://rainhuang0220.github.io/cua-devtools/#playwright) |
+| Playwright recorder · [Python](python/README.md) and [JavaScript](src/playwright.js) | Target bounds, delivered click, explicit state checks and optional before/after frames | [Missed click](https://rainhuang0220.github.io/cua-devtools/#miss) |
 | [OpenAI Responses](docs/import.md#openai-responses) | Computer actions, repeated requests and embedded screenshots at batch boundaries | [Repeated request](https://rainhuang0220.github.io/cua-devtools/#responses) |
 | [Claude Messages](docs/import.md#claude-messages) | Computer tool calls, errors and screenshots matched by ID | [Tool error](https://rainhuang0220.github.io/cua-devtools/#messages) |
 | Freefall for macOS · `~/Library/Application Support/Freefall/history.json` | Commands, reported outcomes, repeated coordinates and timing breakdowns | [Repeated click](https://rainhuang0220.github.io/cua-devtools/#freefall) |
@@ -63,18 +66,18 @@ The result shows `toolOk: true`, a click 112 px left of center and `checkPassed:
 Node.js 20+ and Git. Install directly from the tagged GitHub release. The CLI has zero runtime dependencies.
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.3.0
+npx --yes github:rainhuang0220/cua-devtools#v0.4.0
 ```
 
 For repeated use, install once in your project.
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.3.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.0
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json
 npx cua-devtools check run.json --json
-npx cua-devtools report run.json > issue.md
+npx cua-devtools report trace.zip > issue.md
 npx cua-devtools report run.json --link
 ```
 

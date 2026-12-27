@@ -1,7 +1,8 @@
 // Source of the standalone Agent Skill reader. Rebuild with npm run build.
 import { open, lstat } from 'node:fs/promises'
 import { constants } from 'node:fs'
-import { parse, MAX_BYTES } from '../src/parse.js'
+import { parseFileBytes } from '../src/node-input.js'
+import { MAX_BYTES } from '../src/parse.js'
 import { analyze, isClick } from '../src/analyze.js'
 import { diagnose } from '../src/calibration.js'
 
@@ -63,7 +64,7 @@ async function readTrace(file) {
       pos += bytesRead
     }
     if ((await handle.stat()).size !== size) throw new Error()
-    return parse(new TextDecoder('utf-8',{fatal:true}).decode(data))
+    return await parseFileBytes(data)
   } finally {
     await handle.close()
   }
@@ -71,7 +72,7 @@ async function readTrace(file) {
 
 const [file, choice, ...rest] = process.argv.slice(2)
 if (!file || rest.length || (choice !== undefined && !/^[1-9]\d{0,3}$/.test(choice))) {
-  console.error('Usage: node inspect.mjs <local-trace.json> [run-number]')
+  console.error('Usage: node inspect.mjs <local-trace-file> [run-number]')
   process.exitCode = 2
 } else {
   try {

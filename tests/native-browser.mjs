@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+import { analyze, parseFileBytes } from '../src/index.js'
+
+const dir = await mkdtemp(join(tmpdir(),'cua-native-'))
+const local = new URL('../docs/index.html',import.meta.url).href
+const fixture = await readFile('examples/playwright.zip')
+const browser = await chromium.launch({channel: process.env.CUA_BROWSER||undefined})
+const errors=[], requests=[]
+
+// Generate an actual Playwright Test trace. All files and the expected failed
+// assertion are confined to a new project with an explicit output directory.
+async function testArchive() {
+  const out=join(dir,'output')
+  const config=join(dir,'playwright.config.mjs')
+  await writeFile(join(dir,'package.json'),'{"name":"cua-native-test","private":true,"type":"module"}')
+  await writeFile(config,'export default { testDir:".", use:{trace:"on",channel:process.env.CUA_BROWSER||undefined}, workers:1, retries:0 }')
+  const spec = [
+    'import { test, expect } from '+JSON.stringify(import.meta.resolve('playwright/test')),
+    "test('private_test_title',async({page})=>{",
+    "  await page.setContent('<input id=private_field><button onclick=this.textContent=1>Save</button>')",
+    "  await page.fill('#private_field','private_text')",
+    "  await page.getByRole('button').click()",
+    "  await expect(page.getByRole('button')).toHaveText('1')",
+    "  await expect(page.locator('#private_field')).toHaveValue('private_text')",
+    "  await expect.soft(page.getByRole('button')).toHaveText('private_expected',{timeout:150})",
+    "})"
+  ].join('\n')
+  await writeFile(join(dir,'test.spec.mjs'),spec)
+  const cmd = fileURLToPath(new URL('./cli.js',import.meta.resolve('playwright/package.json')))
+  const trial=spawnSync(process.execPath,[cmd,'test','--config',config,'--output',out,'--reporter=list'],{
+    cwd:dir,timeout:40000,encoding:'utf8'
+  })
+  assert.equal(trial.status,1,trial.stderr+trial.stdout)
+  assert.match(trial.stdout,/private_expected/)
+  const traces=(await readdir(out,{recursive:true})).filter(f=>f.endsWith('trace.zip'))
+  assert.equal(traces.length,1,trial.stderr+trial.stdout)
+  return join(out,traces[0])
+}
+
+try {
+  const file=await testArchive()
+  const [trace]=await parseFileBytes(await readFile(file))
+  assert.deepEqual(trace.steps.map(s=>s.action),['type','click','verify','verify','verify'])
+  assert.deepEqual(trace.steps.slice(2).map(s=>s.check.pass),[true,true,false])
+  assert.ok(trace.steps[1].point)
+  assert.equal(trace.steps[1].landed,undefined)
+  assert.deepEqual(analyze(trace).counts,{failed:1,verified:2,unverified:2,warning:0,info:0})
+  assert.doesNotMatch(JSON.stringify(trace),/private_|test\.spec|page@|\.jpeg|\.png|\.html|stack|attachments/)
+  const html=join(dir,'output.html')
+  execFileSync(process.execPath,['bin/cua-devtools.js','view',file,'--out',html,'--no-open'],{stdio:'pipe'})
+  assert.doesNotMatch(await readFile(html,'utf8'),/private_test_title|private_field|private_text|private_expected|test\.spec\.mjs/)
+  const page=await browser.newPage({viewport:{width:1280,height:810},locale:'en-US'})
+  page.setDefaultTimeout(5000)
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())})
+  await page.goto(local+'#playwright')
+  await page.waitForSelector('.nativeRow')
+  assert.match(await page.locator('#inspection').innerText(),/Assertion failed/)
+  await page.click('#guide')
+  const download = page.waitForEvent('download')
+  await page.click('#example')
+  const archive=await download
+  assert.equal(archive.suggestedFilename(),'example-trace.zip')
+  assert.ok(fixture.equals(await readFile(await archive.path())))
+  await page.keyboard.press('Escape')
+  // Send the actual archive through the drop handler, including the browser's
+  // native deflate-raw path. The archive contains screenshots and source files.
+  const buffer=await readFile(file)
+  const transfer=await page.evaluateHandle(base64=>{
+    const data=new DataTransfer()
+    data.items.add(new File([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],'trace.zip',{type:'application/zip'}))
+    return data
+  },buffer.toString('base64'))
+  await page.dispatchEvent('body','drop',{dataTransfer:transfer})
+  await page.waitForFunction(()=>document.querySelector('#choose').innerText.includes('Calls and assertions'))
+  assert.equal(await page.locator('[data-call]').count(),5)
+  assert.match(await page.locator('#inspection').innerText(),/Assertion failed/)
+  await page.click('[data-call="1"]')
+  assert.match(await page.locator('#inspection').innerText(),/Not recorded/)
+  await page.click('#nextIssue')
+  assert.equal(await page.locator('[data-call="4"]').getAttribute('aria-pressed'),'true')
+  await page.click('#report')
+  assert.doesNotMatch(await page.inputValue('#preview'),/private_|\.spec|selector|#private|https?:\/\/(?!github.com)/)
+  await page.keyboard.press('Escape')
+  await page.click('#lang')
+  assert.match(await page.locator('#inspection').innerText(),/断言失败/)
+  for (const width of [320,390,768,1100,1280]) {
+    await page.setViewportSize({width,height:800})
+    assert.ok(await page.locator('.nativeInner').evaluate(el=>{
+      const box=el.parentElement
+      return el.scrollWidth<=box.clientWidth && el.scrollHeight<=box.clientHeight && document.documentElement.scrollWidth<=innerWidth
+    }),'trace event list overflow at '+width)
+  }
+  await page.setInputFiles('#file',{name:'bad.zip',mimeType:'application/zip',buffer:buffer.subarray(0,40)})
+  await page.waitForSelector('#toast')
+  assert.match(await page.locator('#toast').innerText(),/Playwright/)
+  assert.equal(await page.locator('[data-call]').count(),5)
+  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{
+    value:{writeText:async value=>window.copied=value}
+  }))
+  for (const lang of ['','zh/']) {
+    await page.goto(new URL('../docs/playwright/'+lang+'index.html',import.meta.url).href)
+    await page.waitForSelector('#rows tr')
+    assert.match(await page.inputValue('#code'),/synthetic example/)
+    await page.setInputFiles('#file',file)
+    await page.waitForSelector('#reset')
+    await page.waitForSelector('#rows tr')
+    await page.click('#asCode')
+    const content=await page.inputValue('#code')
+    assert.doesNotMatch(content,/private_|test\.spec|synthetic|Duration| ms/)
+    assert.match(content,/First recorded failure at step \*\*5\*\*/)
+    await page.click('#times')
+    const timed=await page.inputValue('#code')
+    assert.match(timed,/Duration/)
+    await page.click('#copy')
+    assert.equal(await page.evaluate(()=>window.copied),timed)
+    const wait=page.waitForEvent('download')
+    await page.click('#save')
+    const saved=await wait
+    assert.equal(saved.suggestedFilename(),'playwright-report.md')
+    assert.equal(await readFile(await saved.path(),'utf8'),timed)
+    await page.click('#asTable')
+    for(const width of [320,390,780,820,1280]){
+      await page.setViewportSize({width,height:825})
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    }
+    const events=[{type:'context-options',origin:'library',version:9}]
+    for(let i=1;i<=14;i++){
+      events.push({type:'before',method:'click',callId:String(i),startTime:i},
+        {type:'after',callId:String(i),endTime:i+.1,error:i===9?{message:'private_text'}:undefined})
+    }
+    await page.setInputFiles('#file',{name:'run.trace',mimeType:'text/plain',
+      buffer:Buffer.from(events.map(e=>JSON.stringify(e)).join('\n'))})
+    await page.waitForFunction(()=>document.querySelector('#rows').children.length===7)
+    assert.match(await page.inputValue('#code'),/5–11 \/ 14/)
+    assert.equal(await page.isChecked('#times'),false)
+    await page.click('#all')
+    assert.equal(await page.locator('#rows tr').count(),14)
+    await page.setInputFiles('#file',{name:'bad.zip',mimeType:'application/zip',buffer:Buffer.from('PK broken')})
+    await page.waitForSelector('#problem')
+    assert.equal(await page.isDisabled('#copy'),true)
+    assert.equal(await page.inputValue('#code'),'')
+    await page.click('#reset')
+    assert.match(await page.inputValue('#code'),/synthetic example/)
+  }
+  console.log('PASS Playwright report · 2 languages, 5 widths, failure excerpt, whole run, timing opt-in, copy, save and reset')
+  assert.deepEqual(errors,[])
+  assert.deepEqual(requests,[])
+  console.log('PASS Playwright Test trace.zip · drop, requests vs checks, no private strings, no network, standalone report')
+} finally {
+  await browser.close()
+  await rm(dir,{recursive:true,force:true})
+}

@@ -1,13 +1,18 @@
 import { build } from 'esbuild'
+import { archivePage } from '../web/playwright/template.js'
 import { coordinatePage } from '../web/coordinates/template.js'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { version } from 'node:process'
 import { parse } from '../src/parse.js'
+import { parseFileBytes } from '../src/node-input.js'
 
 const utf8 = path => readFile(path, 'utf8')
 const asset = async (path, type) => 'data:' + type + ';base64,' + (await readFile(path)).toString('base64')
 const pkg = JSON.parse(await utf8('package.json'))
 const demos = JSON.parse(await utf8('web/demo.json'))
+const archive = await readFile('examples/playwright.zip')
+demos.runs.playwright = (await parseFileBytes(archive))[0]
+demos.playwrightZip = archive.toString('base64')
 for (const run of Object.values(structuredClone(demos.runs))) {
   for (const k of Object.keys(run.frames)) run.frames[k] = demos.frames[run.frames[k]]
   parse(JSON.stringify(run))
@@ -34,18 +39,20 @@ const html = (await utf8('web/index.html')).replace(/\{\{(\w+)\}\}/g, (_, name) 
 await writeFile('docs/index.html', html)
 console.log('CUA DevTools ' + pkg.version + ' · single HTML file · ' + Math.ceil(Buffer.byteLength(html) / 1024) + ' KiB · Node ' + version)
 
-const mapping = await build({
-  entryPoints: ['web/coordinates/client.js'], bundle: true, minify: true, legalComments: 'none',
-  target: 'es2022', platform: 'browser', format: 'iife', write: false
-})
-const mapperCSS = fonts + await utf8('web/coordinates/style.css')
-for (const zh of [false,true]) {
-  const dir = 'docs/coordinates' + (zh ? '/zh' : '')
-  const content = coordinatePage({zh,css:mapperCSS,script:mapping.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'),
-    logo:chunks.icon,license:chunks.fontLicense})
-  await mkdir(dir,{recursive:true})
-  await writeFile(dir+'/index.html',content)
-  console.log(dir,Math.ceil(Buffer.byteLength(content)/1024)+' KiB')
+for (const [name,template] of [['coordinates',coordinatePage],['playwright',archivePage]]) {
+  const client=await build({
+    entryPoints: ['web/'+name+'/client.js'], bundle: true, minify: true, legalComments: 'none',
+    target: 'es2022', platform: 'browser', format: 'iife', write: false
+  })
+  const css=fonts + await utf8('web/'+name+'/style.css')
+  for (const zh of [false,true]) {
+    const dir = 'docs/'+name+(zh ? '/zh' : '')
+    const content = template({zh,css,script:client.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'),
+      logo:chunks.icon,license:chunks.fontLicense,example:demos.runs.playwright})
+    await mkdir(dir,{recursive:true})
+    await writeFile(dir+'/index.html',content)
+    console.log(dir,Math.ceil(Buffer.byteLength(content)/1024)+' KiB')
+  }
 }
 
 // Keep the downloadable skill self-contained, readable and in sync with the viewer.

@@ -181,7 +181,7 @@ function sharedFrame(row, t) {
   return '<div class="empty">' + diagram + '</div>'
 }
 
-export async function paintFrame({ trace, row, mode, marks, t, esc }) {
+export async function paintFrame({ trace, row, mode, marks, t, esc, eventLog }) {
   const request = ++paint
   const node = document.getElementById('frame')
   const s = row.step
@@ -223,7 +223,7 @@ export async function paintFrame({ trace, row, mode, marks, t, esc }) {
         w = 1080; h = 648
         const empty = document.createElement('div')
         empty.className = 'empty'
-        empty.innerHTML = placeholder(trace, row, t, esc)
+        empty.innerHTML = eventLog ?? placeholder(trace, row, t, esc)
         children.push(empty)
       }
     }

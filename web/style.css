@@ -246,6 +246,33 @@ code,#preview{display:block;width:100%;padding:12px;border:1px solid var(--line)
 .shareBlock .modalBtns{margin-top:12px}
 .relativePlot{display:block;width:100%;height:100%}
 @media(max-height:820px){#preview{height:180px}.modalBtns{margin-top:14px}}
+.nativeLog{width:100%;height:100%;container-type:size;display:grid;place-items:center}
+.nativeInner{width:91%;display:grid;gap:min(4cqh,22px)}
+.nativeHeading,.nativeRow,.nativeState{display:flex;align-items:center}
+.nativeHeading{justify-content:space-between;gap:10px;padding:0 9px}
+.nativeHeading strong{font-weight:580;letter-spacing:-.6px;font-size:clamp(15px,3.3cqw,24px);text-align:left}
+.nativeHeading span{font:12px var(--mono);white-space:nowrap}
+.nativeList{display:grid;gap:min(1.3cqh,7px)}
+.nativeRow{display:grid;grid-template-columns:25px 1fr 1.4fr 82px 96px;text-align:left;font-size:14px;gap:10px;border:1px solid transparent;height:min(11cqh,54px);padding:0 12px}
+.nativeRow b{font-weight:520;color:var(--text);white-space:nowrap}
+.nativeRow>span:first-child,.nativeTime{font:12px var(--mono);color:var(--muted);text-align:right}
+.nativeRow[aria-pressed=true]{background:#ffffff09;border-color:#565962}
+.nativeBar{background:#303237;border-radius:3px}
+.nativeBar i{display:block;min-height:8px;background:currentColor;border-radius:inherit}
+.nativeState{justify-content:flex-end;gap:7px;font-size:13px;white-space:nowrap}
+.nativeRow.pending,.nativeRow.info{color:#bdc3d5}
+.nativeRow.failed{color:var(--red)}.nativeRow.verified{color:var(--green)}
+.nativeRow.warning{color:var(--gold)}
+.nativeInner p{font-size:13px;line-height:1.45}
+@container (max-width:520px){
+ .nativeInner{width:96%;gap:3cqh}.nativeRow{font-size:12px;grid-template-columns:18px 1fr .8fr 66px 78px;gap:5px;padding:0 5px}
+ .nativeRow>span:first-child,.nativeTime,.nativeState,.nativeHeading span{font-size:10px}
+ .nativeState{gap:3px}.nativeInner p{font-size:11px;line-height:1.25}
+}
+@container (max-width:380px){
+ .nativeBar,.nativeInner p{display:none}.nativeRow{grid-template-columns:17px 1fr 57px 68px;gap:6px;font-size:11px;height:12cqh}
+ .nativeState svg{display:none}.nativeState{font-size:11px}.nativeHeading strong{font-size:13px}.nativeHeading span{font-size:9px}
+}
 .protocolLog{width:90%;max-width:590px;display:grid;justify-items:center;gap:16px}
 .protocolLog .mono{font-size:12px;color:var(--muted)}
 .protocolLog strong{letter-spacing:-.7px}

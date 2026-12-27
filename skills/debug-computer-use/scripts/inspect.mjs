@@ -27,6 +27,9 @@ SOFTWARE.
 import { open, lstat } from "node:fs/promises";
 import { constants } from "node:fs";
 
+// src/node-input.js
+import { inflateRawSync } from "node:zlib";
+
 // src/analyze.js
 var VERSION = "cua-devtools/v1";
 var ACTIONS = [
@@ -63,7 +66,7 @@ function offset(step) {
   const outside = p[0] < t.x || p[0] >= t.x + t.width || p[1] < t.y || p[1] >= t.y + t.height;
   return { dx, dy, distance: Math.hypot(dx, dy), outside };
 }
-function repeated(steps, i) {
+function repeated(steps, i, source) {
   const s = steps[i];
   const p = s.landed || s.point;
   if (!isClick(s.action) || !p || s.check?.pass === true || s.dryRun || s.blocked) return false;
@@ -71,6 +74,7 @@ function repeated(steps, i) {
     const other = steps[j];
     if (other.check?.pass === true || ["gap", "stop", "pause"].includes(other.action)) break;
     if (["observe", "wait", "done"].includes(other.action)) continue;
+    if (source === "Playwright trace" && s.via !== other.via) return false;
     const q = other.landed || other.point;
     return !!q && other.action === s.action && other.display === s.display && other.normalized === s.normalized && !other.dryRun && !other.blocked && p[0] === q[0] && p[1] === q[1];
   }
@@ -92,7 +96,7 @@ function analyze(trace2) {
     }
     if (s.action === "gap") codes.push("gap");
     if (s.action === "pause") codes.push("paused");
-    if (repeated(steps, i)) codes.push("repeat");
+    if (repeated(steps, i, trace2.source)) codes.push("repeat");
     if (s.action === "done" && s.ok !== false && !s.check && last !== "verified") codes.push("claim");
     let status = "info";
     if (codes.some((c) => ["missed", "covered", "mismatch", "rejected", "check_error"].includes(c))) status = "failed";
@@ -109,6 +113,141 @@ function analyze(trace2) {
   for (const row of rows) counts[row.status]++;
   const selected = rows.find((r) => r.status === "failed") || rows.find((r) => r.codes.some((c) => c !== "unchecked")) || rows.find((r) => r.status === "unverified") || rows[0];
   return { rows, counts, focus: selected?.index ?? 0 };
+}
+
+// src/trace-events.js
+var methods = new Map([
+  ["open", "goto reload goBack goForward"],
+  ["click", "mouseClick click tap touchscreenTap"],
+  ["double_click", "dblclick mouseDblclick"],
+  ["type", "fill type pressSequentially keyboardType keyboardInsertText"],
+  ["key", "press keyboardPress keyboardDown keyboardUp"],
+  ["focus", "focus blur"],
+  ["move", "mouseMove"],
+  ["drag", "dragAndDrop dragTo"],
+  ["scroll", "mouseWheel scrollIntoViewIfNeeded"],
+  ["wait", "waitForTimeout waitForSelector waitForFunction waitForLoadState"],
+  ["observe", "screenshot isVisible isHidden isChecked inputValue innerText textContent"],
+  ["action", "check uncheck selectOption setInputFiles hover mouseUp mouseDown"],
+  ["verify", "expect"]
+].flatMap(([type, names]) => names.split(" ").map((name) => [name, type])));
+var checks = /* @__PURE__ */ new Map([
+  ["to.have.text", "Text check"],
+  ["to.have.value", "Value check"],
+  ["to.have.count", "Count check"],
+  ["to.be.visible", "Visibility check"],
+  ["to.be.hidden", "Visibility check"],
+  ["to.be.checked", "Checkbox check"],
+  ["to.be.enabled", "Enabled check"],
+  ["to.be.disabled", "Enabled check"],
+  ["to.have.url", "URL check"],
+  ["to.have.title", "Title check"]
+]);
+var validTime = (n) => Number.isFinite(n) && n >= 0 && n <= Number.MAX_SAFE_INTEGER;
+var id = (key2) => typeof key2 === "string" && key2.length > 0 && key2.length <= 256;
+var valid = (ok) => {
+  if (!ok) throw new Error("Malformed Playwright event stream.");
+};
+var point = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y) ? [p.x, p.y] : void 0;
+function start(e, runner, context) {
+  valid(id(e.callId) && validTime(e.startTime) && typeof e.method === "string");
+  const assertion = runner && e.class === "Test" && e.method === "expect";
+  let action = runner ? assertion ? "verify" : null : methods.get(e.method);
+  const params = e.params || {};
+  if (action === "click") {
+    if (params.button === "right") action = "right_click";
+    else if (params.clickCount === 2) action = "double_click";
+  }
+  const step = { action, atMs: e.startTime, via: runner ? "Test runner" : "Browser stream " + context };
+  if (isClick(action) || action === "move") step.point = point(params);
+  if (action === "verify" && !runner) step.label = checks.get(params.expression);
+  if (params.trial === true) step.dryRun = true;
+  return { step, assertion, runner, ended: false, callId: e.callId };
+}
+function end(call, e) {
+  const { step, assertion, runner } = call;
+  valid(!call.ended && validTime(e.endTime) && e.endTime >= step.atMs);
+  call.ended = true;
+  step.ms = Number((e.endTime - step.atMs).toFixed(3));
+  const failed = e.error != null;
+  if (assertion) {
+    step.label = "Test assertion";
+    step.check = { name: "Playwright assertion", pass: !failed };
+    return;
+  }
+  if (runner) return;
+  if (!step.action && failed) {
+    step.action = "action";
+    step.label = "Other browser call";
+  }
+  if (failed) delete step.dryRun;
+  if (isClick(step.action) || step.action === "move") step.point = point(e.point) || step.point;
+  step.ok = !failed;
+}
+function playwrightTimeline() {
+  let eventCount = 0, contexts = 0, runnerError = false, runners = 0;
+  const calls = [];
+  const runnerChecks = /* @__PURE__ */ new Map();
+  function add(records2) {
+    let runner;
+    let stream = 0;
+    const active2 = /* @__PURE__ */ new Map();
+    for (const e of records2) {
+      if (++eventCount > 1e5) throw new Error("Too many events in Playwright trace.");
+      valid(e && typeof e.type === "string");
+      if (runner === void 0) {
+        if (e.type !== "context-options" || ![8, 9, 10].includes(e.version) || !["testRunner", "library"].includes(e.origin))
+          throw new Error("Expected a Playwright event stream from trace schema 8, 9 or 10.");
+        runner = e.origin === "testRunner";
+        if (runner) {
+          if (++runners > 1) throw new Error("Select a single Playwright test run.");
+        } else stream = ++contexts;
+        continue;
+      }
+      valid(e.type !== "context-options");
+      if (runner && e.type === "error") runnerError = true;
+      if (e.type === "before" || e.type === "action") {
+        const call = start(e, runner, stream);
+        valid(!active2.has(e.callId));
+        active2.set(e.callId, call);
+        if (call.assertion) runnerChecks.set(e.callId, call);
+        calls.push(call);
+        if (e.type === "action") end(call, e);
+      }
+      if (e.type === "after" || e.type === "input") {
+        const call = active2.get(e.callId);
+        valid(call && !call.ended);
+        if (e.type === "after") end(call, e);
+        else if (isClick(call.step.action) || call.step.action === "move") {
+          call.step.point = point(e.point) || call.step.point;
+        }
+      }
+    }
+  }
+  function finish() {
+    const steps = [];
+    for (const { step, runner, assertion, callId, ended } of calls) {
+      if (runner && !assertion) continue;
+      if (step.action === "verify" && !runner && runnerChecks.has(callId)) {
+        const paired = runnerChecks.get(callId).step;
+        if (step.label && paired.check) paired.label = paired.check.name = step.label;
+        continue;
+      }
+      if (!step.action) continue;
+      if (!ended) step.detail = "Call result missing";
+      if (step.action === "verify" && !runner) step.label ||= "Library check request";
+      if (step.point) step.detail = ended ? "Requested point only" : "Point requested, result missing";
+      steps.push(step);
+    }
+    steps.sort((a, b) => a.atMs - b.atMs);
+    const start2 = steps[0]?.atMs || 0;
+    for (const s of steps) s.atMs = Number((s.atMs - start2).toFixed(3));
+    if (runnerError && !steps.some((s) => s.ok === false || s.check?.pass === false))
+      steps.push({ action: "stop", label: "Test runner error", ok: false });
+    if (!steps.length) throw new Error("No supported browser actions or test assertions in this Playwright trace.");
+    return { format: VERSION, source: "Playwright trace", title: "Playwright \xB7 browser calls and assertions", steps };
+  }
+  return { add, finish };
 }
 
 // src/desktop.js
@@ -200,15 +339,15 @@ function freefallRun(events) {
   flush();
   return runs;
 }
-function deskHistory(records) {
-  return records.map((entry, i) => {
+function deskHistory(records2) {
+  return records2.map((entry, i) => {
     expect(typeof entry.state === "string" && Array.isArray(entry.steps || []), "DeskDive history");
     const steps = (entry.steps || []).map((s) => {
       expect(s?.version === 1 && typeof s.action === "string" && known(s.disposition, "verified planned executed applied_unverified blocked cancelled failed"), "DeskDive history step");
       const action = commands.get(s.action) || actionOf(s.action);
       const step = { action, display: s.display_ref, atMs: s.offset_ms, detail: pretty(s.disposition) };
-      const point = s.descriptor?.point || s.descriptor?.vector?.to;
-      if (point) Object.assign(step, { point, normalized: true });
+      const point2 = s.descriptor?.point || s.descriptor?.vector?.to;
+      if (point2) Object.assign(step, { point: point2, normalized: true });
       step.dryRun = s.dry_run === true || s.disposition === "planned";
       step.blocked = ["blocked", "cancelled"].includes(s.disposition);
       if (s.disposition === "failed") step.ok = false;
@@ -225,10 +364,10 @@ function deskEvents(events) {
   const groups = /* @__PURE__ */ new Map();
   for (const e of events) {
     expect(e.stamp?.schema === 1 && typeof e.session_id === "string" && typeof e.stamp.instance_id === "string" && typeof e.fact === "object" && e.fact && Object.keys(e.fact).length === 1 && /^\d{1,20}$/.test(e.stamp.mono_us), "DeskDive event");
-    const id = JSON.stringify([e.stamp.instance_id, e.session_id]);
+    const id2 = JSON.stringify([e.stamp.instance_id, e.session_id]);
     const us = BigInt(e.stamp.mono_us);
-    if (!groups.has(id)) groups.set(id, { start: us, steps: [] });
-    const group = groups.get(id);
+    if (!groups.has(id2)) groups.set(id2, { start: us, steps: [] });
+    const group = groups.get(id2);
     const [type, f] = Object.entries(e.fact)[0];
     expect(f && typeof f === "object", "DeskDive event payload");
     const s = { atMs: Number(us - group.start) / 1e3 };
@@ -297,12 +436,12 @@ function deskEvents(events) {
   }
   return Array.from(groups.values(), (g, i) => trace("DeskDive Events", i, g.steps));
 }
-function fromDesktop(records) {
-  const first = records[0];
-  if (first.stamp && first.fact) return deskEvents(records);
-  if (first.turn_id != null && first.session_id != null && first.timestamp_ms != null) return deskHistory(records);
-  if (Array.isArray(first.steps) && first.state && (first.id || first.title)) return freefallHistory(records);
-  if (first.type && records.some((r) => ["timing", "run_done"].includes(r.type))) return freefallRun(records);
+function fromDesktop(records2) {
+  const first = records2[0];
+  if (first.stamp && first.fact) return deskEvents(records2);
+  if (first.turn_id != null && first.session_id != null && first.timestamp_ms != null) return deskHistory(records2);
+  if (Array.isArray(first.steps) && first.state && (first.id || first.title)) return freefallHistory(records2);
+  if (first.type && records2.some((r) => ["timing", "run_done"].includes(r.type))) return freefallRun(records2);
   return null;
 }
 
@@ -329,8 +468,8 @@ var kinds = new Map(Object.entries({
   cursor_position: "observe",
   zoom: "observe"
 }));
-function* items(records) {
-  for (const r of records) {
+function* items(records2) {
+  for (const r of records2) {
     if (r.type === "response.completed" && Array.isArray(r.response?.output)) yield* r.response.output;
     else if (Array.isArray(r.messages)) yield* r.messages;
     else if (r.type === "computer_call_output" || r.type === "tool_use" || r.type === "computer_call") yield r;
@@ -340,8 +479,8 @@ function* items(records) {
     } else yield r;
   }
 }
-function* blocks(records) {
-  for (const item of items(records)) {
+function* blocks(records2) {
+  for (const item of items(records2)) {
     if (!object(item)) continue;
     if (["assistant", "user"].includes(item.role) && Array.isArray(item.content)) yield* item.content;
     else yield item;
@@ -364,8 +503,8 @@ function asStep(kind2, args, provider) {
       if (args.coordinate != null) s.point = args.coordinate;
     } else if (args.x != null || args.y != null) s.point = [args.x, args.y];
     else if (kind2 === "drag" && Array.isArray(args.path) && args.path.length) {
-      const end = args.path.at(-1);
-      s.point = [end?.x, end?.y];
+      const end2 = args.path.at(-1);
+      s.point = [end2?.x, end2?.y];
     }
   }
   return s;
@@ -385,7 +524,7 @@ function halted(content) {
   const msg = typeof content === "string" ? content : Array.isArray(content) && content.length === 1 && content[0]?.type === "text" ? content[0].text : null;
   return msg === "Not executed: an earlier computer action in this turn failed.";
 }
-function fromProtocols(records) {
+function fromProtocols(records2) {
   const calls = /* @__PURE__ */ new Map();
   const steps = [];
   const frames = /* @__PURE__ */ Object.create(null);
@@ -401,14 +540,14 @@ function fromProtocols(records) {
     }
     return ids.get(data);
   }
-  function start(provider, id, actions, modern = false) {
+  function start2(provider, id2, actions, modern = false) {
     insist(!source || source === provider, "Choose a single computer-use conversation per file.");
     source = provider;
-    insist(typeof id === "string" && id.length > 0 && id.length <= 512, "Missing or invalid computer call ID.");
-    insist(!calls.has(id), "Duplicate computer call ID. Export each turn only once.");
+    insist(typeof id2 === "string" && id2.length > 0 && id2.length <= 512, "Missing or invalid computer call ID.");
+    insist(!calls.has(id2), "Duplicate computer call ID. Export each turn only once.");
     insist(actions.length && steps.length + actions.length <= 25e3, "Empty computer call or too many steps.");
     const group = { last: null, done: false, modern };
-    calls.set(id, group);
+    calls.set(id2, group);
     for (let i = 0; i < actions.length; i++) {
       const args = actions[i];
       const kind2 = provider === "OpenAI Responses" ? args?.type : args?.action;
@@ -422,8 +561,8 @@ function fromProtocols(records) {
     }
     previous = group;
   }
-  function finish(provider, id, block) {
-    const call = calls.get(id);
+  function finish(provider, id2, block) {
+    const call = calls.get(id2);
     if (provider !== source || !call) {
       previous = null;
       return;
@@ -458,18 +597,18 @@ function fromProtocols(records) {
       if (!call.zoom) call.frame = s.after;
     }
   }
-  for (const b of blocks(records)) {
+  for (const b of blocks(records2)) {
     insist(++total <= 1e5, "Too many message blocks. Select a smaller time range.");
     if (!object(b)) continue;
     if (b.type === "computer_call") {
-      start("OpenAI Responses", b.call_id, Array.isArray(b.actions) ? b.actions : [b.action]);
+      start2("OpenAI Responses", b.call_id, Array.isArray(b.actions) ? b.actions : [b.action]);
     } else if (b.type === "computer_call_output") {
       finish("OpenAI Responses", b.call_id, b);
     } else if (b.type === "tool_use" && b.toolset_name === "computer") {
       insist(object(b.input), "Invalid computer tool input.");
-      start("Claude Messages", b.id, [{ ...b.input, action: b.name }], true);
+      start2("Claude Messages", b.id, [{ ...b.input, action: b.name }], true);
     } else if (b.type === "tool_use" && b.name === "computer" && b.toolset_name == null) {
-      start("Claude Messages", b.id, [b.input]);
+      start2("Claude Messages", b.id, [b.input]);
     } else if (b.type === "tool_result") {
       finish("Claude Messages", b.tool_use_id, b);
     } else if (["tool_use", "function_call", "function_call_output", "image", "input_image"].includes(b.type)) {
@@ -492,7 +631,7 @@ var key = (s) => typeof s === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(s);
 var string = (s) => typeof s === "string" ? s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, " ").slice(0, 160) : void 0;
 var bool = (x) => typeof x === "boolean";
 var clocks = ["observation", "transport", "inference", "line", "dispatch", "app_response", "feedback", "approval"];
-var sources = ["CUA DevTools", "Playwright", "Agent check", "Freefall History", "Freefall Run", "DeskDive History", "DeskDive Events", "OpenAI Responses", "Claude Messages", "Pointer calibration", "Calibration example"];
+var sources = ["CUA DevTools", "Playwright", "Playwright trace", "Agent check", "Freefall History", "Freefall Run", "DeskDive History", "DeskDive Events", "OpenAI Responses", "Claude Messages", "Pointer calibration", "Calibration example"];
 function requireValue(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -513,50 +652,50 @@ function cleanTrace(t, index) {
   }
   if (t.frames != null) {
     requireValue(record(t.frames), "Expected a frame dictionary.");
-    for (const [id, data] of Object.entries(t.frames)) {
+    for (const [id2, data] of Object.entries(t.frames)) {
       requireValue(
-        key(id) && typeof data === "string" && data.length <= 16 * 1024 * 1024 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(data),
+        key(id2) && typeof data === "string" && data.length <= 16 * 1024 * 1024 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(data),
         "Screens must be embedded PNG, JPEG or WebP data URLs under 16 MiB each."
       );
-      trace2.frames[id] = data;
+      trace2.frames[id2] = data;
     }
   }
   trace2.steps = t.steps.map((s, i) => {
-    const valid2 = (test, what) => requireValue(test, "Step " + (i + 1) + " has invalid " + what + ".");
-    valid2(record(s) && ACTIONS.includes(s.action), "action");
+    const valid3 = (test, what) => requireValue(test, "Step " + (i + 1) + " has invalid " + what + ".");
+    valid3(record(s) && ACTIONS.includes(s.action), "action");
     const step = { action: s.action };
     for (const name of ["point", "landed"]) {
       if (s[name] != null) {
-        valid2(pair(s[name]), name);
+        valid3(pair(s[name]), name);
         step[name] = s[name].slice();
       }
     }
     for (const k of ["before", "after"]) {
       if (s[k] != null) {
-        valid2(key(s[k]) && Object.hasOwn(trace2.frames, s[k]), k + " frame reference");
+        valid3(key(s[k]) && Object.hasOwn(trace2.frames, s[k]), k + " frame reference");
         step[k] = s[k];
       }
     }
     if (s.target != null) {
       const { x, y, width, height, name } = s.target;
-      valid2(bounded(x) && bounded(y) && positive(width) && positive(height), "target rectangle");
+      valid3(bounded(x) && bounded(y) && positive(width) && positive(height), "target rectangle");
       step.target = { x, y, width, height, name: string(name) };
     }
     for (const k of ["ok", "onTarget", "normalized", "blocked", "dryRun", "checkError"]) {
       if (s[k] != null) {
-        valid2(bool(s[k]), k);
+        valid3(bool(s[k]), k);
         step[k] = s[k];
       }
     }
     if (s.check != null) {
-      valid2(!s.checkError && bool(s.check.pass), "check outcome");
+      valid3(!s.checkError && bool(s.check.pass), "check outcome");
       step.check = { name: string(s.check.name) || "State check", pass: s.check.pass };
     }
-    if (s.normalized) valid2(!s.target && !s.landed && s.point?.every((x) => x >= 0 && x <= 1), "normalized point");
+    if (s.normalized) valid3(!s.target && !s.landed && s.point?.every((x) => x >= 0 && x <= 1), "normalized point");
     for (const k of ["label", "hit", "detail", "via"]) if (string(s[k])) step[k] = string(s[k]);
     for (const k of ["ms", "atMs", "display", "costUsd", "tokens"]) {
       if (s[k] != null) {
-        valid2(Number.isFinite(s[k]) && s[k] >= 0 && s[k] <= Number.MAX_SAFE_INTEGER, k);
+        valid3(Number.isFinite(s[k]) && s[k] >= 0 && s[k] <= Number.MAX_SAFE_INTEGER, k);
         step[k] = s[k];
       }
     }
@@ -573,7 +712,12 @@ function cleanTrace(t, index) {
 function normalize(input) {
   const data = Array.isArray(input) ? input : [input];
   requireValue(data.length > 0 && data.length <= MAX_RECORDS && data.every(record), "Expected a non-empty list of event objects.");
-  const runs = data[0].format === VERSION ? data : fromDesktop(data) ?? fromProtocols(data);
+  let runs;
+  if (data[0].type === "context-options") {
+    const timeline = playwrightTimeline();
+    timeline.add(data);
+    runs = [timeline.finish()];
+  } else runs = data[0].format === VERSION ? data : fromDesktop(data) ?? fromProtocols(data);
   requireValue(runs && runs.length > 0, "Unsupported or empty recording. Choose a CUA trace, Freefall, DeskDive, OpenAI Responses or Claude Messages file.");
   requireValue(
     runs.length <= MAX_RUNS && runs.reduce((n, t) => n + (t.steps?.length || 0), 0) <= MAX_STEPS,
@@ -605,6 +749,107 @@ function parse(text) {
   return normalize(value);
 }
 
+// src/trace-zip.js
+var bad = "Expected a complete Playwright trace.zip with supported event streams.";
+function requireZip(ok) {
+  if (!ok) throw new Error(bad);
+}
+var crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
+  for (let i = 0; i < 8; i++) n = n >>> 1 ^ (n & 1 ? 3988292384 : 0);
+  return n;
+});
+function crc32(bytes) {
+  let crc = 4294967295;
+  for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 255] ^ crc >>> 8;
+  return ~crc >>> 0;
+}
+function eventStreams(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u16 = (at) => view.getUint16(at, true);
+  const u32 = (at) => view.getUint32(at, true);
+  const end2 = bytes.length - 22;
+  requireZip(end2 >= 30 && u32(end2) === 101010256 && u16(end2 + 20) === 0 && u32(end2 + 4) === 0);
+  const count = u16(end2 + 10);
+  let pos = u32(end2 + 16);
+  requireZip(count && count <= 2e4 && count === u16(end2 + 8) && pos + u32(end2 + 12) === end2);
+  const directory = pos;
+  const streams = [], seen = /* @__PURE__ */ new Set();
+  let budget = MAX_BYTES;
+  for (let i = 0; i < count; i++) {
+    requireZip(pos + 46 <= end2 && u32(pos) === 33639248);
+    const n = u16(pos + 28), next = pos + 46 + n + u16(pos + 30) + u16(pos + 32);
+    requireZip(next <= end2 && n > 0 && n <= 4096 && u16(pos + 34) === 0);
+    const filename = bytes.subarray(pos + 46, pos + 46 + n);
+    const name = new TextDecoder().decode(filename);
+    if (name.endsWith(".trace")) {
+      requireZip(/^[A-Za-z0-9_-]{1,160}\.trace$/.test(name) && !seen.has(name));
+      seen.add(name);
+      const flags = u16(pos + 8), method = u16(pos + 10), crc = u32(pos + 16);
+      const compressed = u32(pos + 20), size = u32(pos + 24), offset2 = u32(pos + 42);
+      requireZip(streams.length < 128 && !(flags & ~2062) && (method === 0 || method === 8));
+      if (size > budget) throw new Error("Combined Playwright event streams exceed 64 MiB.");
+      budget -= size;
+      requireZip(offset2 + 30 <= directory && u32(offset2) === 67324752);
+      requireZip(flags === u16(offset2 + 6) && method === u16(offset2 + 8) && u16(offset2 + 26) === n);
+      const start2 = offset2 + 30 + n + u16(offset2 + 28);
+      requireZip(start2 + compressed <= directory && filename.every((v, j) => v === bytes[offset2 + 30 + j]));
+      if (!(flags & 8)) {
+        requireZip(crc === u32(offset2 + 14) && compressed === u32(offset2 + 18) && size === u32(offset2 + 22));
+      }
+      requireZip(method !== 0 || compressed === size);
+      streams.push({ method, crc, size, offset: offset2, start: start2, end: start2 + compressed });
+    }
+    pos = next;
+  }
+  requireZip(pos === end2 && streams.length);
+  streams.sort((a, b) => a.offset - b.offset);
+  for (let i = 1; i < streams.length; i++) requireZip(streams[i - 1].end <= streams[i].offset);
+  return streams;
+}
+function* records(text) {
+  let start2 = 0;
+  while (start2 < text.length) {
+    const nl = text.indexOf("\n", start2);
+    const end2 = nl === -1 ? text.length : nl;
+    const line = text.slice(start2, end2);
+    start2 = end2 + 1;
+    if (!line.trim()) continue;
+    let event;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      throw new Error("Invalid JSON in a Playwright event stream.");
+    }
+    yield event;
+  }
+}
+async function readRecording(bytes, inflate) {
+  if (!(bytes instanceof Uint8Array) || bytes.length > MAX_BYTES) throw new Error("Trace limit is 64 MiB.");
+  const decode = (data) => new TextDecoder("utf-8", { fatal: true }).decode(data);
+  if (bytes[0] !== 80 || bytes[1] !== 75) return parse(decode(bytes));
+  const timeline = playwrightTimeline();
+  for (const { method, crc, size, start: start2, end: end2 } of eventStreams(bytes)) {
+    const input = bytes.subarray(start2, end2);
+    let data = input;
+    if (method === 8) {
+      try {
+        data = await inflate(input, size);
+      } catch {
+        throw new Error("Could not read a compressed event stream. Use a recent browser or the CLI.");
+      }
+    }
+    requireZip(data.length === size && crc32(data) === crc);
+    if (size) timeline.add(records(decode(data)));
+  }
+  return normalize(timeline.finish());
+}
+
+// src/node-input.js
+var parseFileBytes = (data) => readRecording(
+  data,
+  (chunk, size) => inflateRawSync(chunk, { maxOutputLength: Math.max(1, size) })
+);
+
 // src/calibration.js
 var layout = [
   [0.23, 0.25],
@@ -619,13 +864,13 @@ var layout = [
 var training = 5;
 var tolerance = 5;
 var round = (n) => Number(n.toFixed(4));
-var valid = (yes) => {
+var valid2 = (yes) => {
   if (!yes) throw new Error("Expected a complete eight-point calibration from a single test grid.");
 };
 var vector = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
 var inside = (p, s) => vector(p) && p[0] >= 0 && p[0] < s.width && p[1] >= 0 && p[1] < s.height;
 function targets(screen) {
-  valid(screen && [screen.width, screen.height].every((v) => Number.isFinite(v) && v >= 100 && v <= 1e6));
+  valid2(screen && [screen.width, screen.height].every((v) => Number.isFinite(v) && v >= 100 && v <= 1e6));
   return layout.map(([x, y]) => [x * screen.width, y * screen.height]);
 }
 function mean(list) {
@@ -654,13 +899,13 @@ function fit(points, hits, kind2) {
   return { kind: kind2, offset: offset2, scale, rms, fitMax, holdoutMax };
 }
 function diagnose(trace2) {
-  valid(trace2?.format === VERSION && ["Calibration example", "Pointer calibration"].includes(trace2.source));
+  valid2(trace2?.format === VERSION && ["Calibration example", "Pointer calibration"].includes(trace2.source));
   const points = targets(trace2.screen);
-  valid(trace2.steps?.length === points.length);
+  valid2(trace2.steps?.length === points.length);
   const hits = points.map(([x, y], i) => {
     const step = trace2.steps[i];
     const box = step?.target;
-    valid(step?.action === "click" && !step.blocked && !step.dryRun && !step.normalized && box?.width === 20 && box?.height === 20 && Math.abs(box.x + 10 - x) < 0.01 && Math.abs(box.y + 10 - y) < 0.01 && inside(step.landed, trace2.screen));
+    valid2(step?.action === "click" && !step.blocked && !step.dryRun && !step.normalized && box?.width === 20 && box?.height === 20 && Math.abs(box.x + 10 - x) < 0.01 && Math.abs(box.y + 10 - y) < 0.01 && inside(step.landed, trace2.screen));
     return step.landed;
   });
   const raw = fit(points, hits, "aligned");
@@ -751,14 +996,14 @@ async function readTrace(file2) {
       pos += bytesRead;
     }
     if ((await handle.stat()).size !== size) throw new Error();
-    return parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+    return await parseFileBytes(data);
   } finally {
     await handle.close();
   }
 }
 var [file, choice, ...rest] = process.argv.slice(2);
 if (!file || rest.length || choice !== void 0 && !/^[1-9]\d{0,3}$/.test(choice)) {
-  console.error("Usage: node inspect.mjs <local-trace.json> [run-number]");
+  console.error("Usage: node inspect.mjs <local-trace-file> [run-number]");
   process.exitCode = 2;
 } else {
   try {

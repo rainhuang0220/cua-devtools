@@ -48,6 +48,8 @@ A failed check, failed action, outside click or wrong receiving element marks th
 
 ## Playwright
 
+For an existing `trace.zip`, [import calls and assertions without the recorder](playwright.md). The API below adds event receipts and user-defined outcome checks while a run is executing.
+
 [Python recorder](../python/README.md) · [Python example](../examples/python_mail.py)
 
 The JavaScript API below uses separate action and check functions.

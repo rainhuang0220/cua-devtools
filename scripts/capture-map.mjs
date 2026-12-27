@@ -7,4 +7,9 @@ try {
   await page.evaluate(()=>document.fonts.ready)
   await page.waitForSelector('#answer')
   await page.screenshot({path:'docs/coordinates/preview.png'})
+  await page.setViewportSize({width:1280,height:790})
+  await page.goto(new URL('../docs/playwright/index.html',import.meta.url).href)
+  await page.evaluate(()=>document.fonts.ready)
+  await page.waitForSelector('#rows tr')
+  await page.screenshot({path:'docs/playwright/preview.png'})
 } finally { await browser.close() }

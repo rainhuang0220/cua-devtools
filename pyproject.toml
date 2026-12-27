@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cua-devtools"
-version = "0.3.0"
+version = "0.4.0"
 description = "Record computer-use actions and independent state checks on a Playwright page."
 readme = "python/README.md"
 requires-python = ">=3.10"

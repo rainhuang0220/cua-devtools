@@ -6,7 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
 import { diagnose, calibrationReport } from '../src/calibration.js'
 import { reportLink } from '../src/share.js'
-import { parse, MAX_BYTES } from '../src/parse.js'
+import { parseFileBytes } from '../src/node-input.js'
+import { MAX_BYTES } from '../src/parse.js'
 import { safeSummary, markdown } from '../src/analyze.js'
 
 const viewer = fileURLToPath(new URL('../docs/index.html', import.meta.url))
@@ -19,7 +20,7 @@ const help = 'CUA DevTools ' + pkg.version + '\n' + [
   '  cua-devtools check <file> [--strict] [--json]',
   '  cua-devtools report <file> [--link]         Print reviewed fields as Markdown or a URL',
   '',
-  'Use - for stdin. Inputs include CUA, Freefall, DeskDive, OpenAI Responses and Claude Messages.',
+  'Use - for stdin. Inputs include CUA, Playwright trace.zip, Freefall, DeskDive, OpenAI Responses and Claude Messages.',
   'An HTML replay can include screenshots and private text. Keep it private.',
   'Only report/check omit arbitrary text, frame data and absolute positions.',
   'Exit codes: 0 no failed steps, 1 failed step, 2 invalid input or usage.',
@@ -45,7 +46,7 @@ async function readInput(file) {
     data = await readFile(file)
   }
   if (data.length > MAX_BYTES) throw new Error('Trace limit is 64 MiB.')
-  return parse(new TextDecoder('utf-8', { fatal: true }).decode(data))
+  return parseFileBytes(data)
 }
 
 function launch(path, hash = '') {
