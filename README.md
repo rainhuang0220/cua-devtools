@@ -22,7 +22,7 @@ The page measures clicks it receives inside the grid, in CSS pixels. It cannot t
 
 If the click keeps missing, [measure eight points](https://rainhuang0220.github.io/cua-devtools/#calibrate). Five clicks estimate the pattern and three test it. Compare a simulated [fixed shift](https://rainhuang0220.github.io/cua-devtools/#shift) with [1.2× scaling](https://rainhuang0220.github.io/cua-devtools/#scale). [Read the diagnostics](docs/calibration.md)
 
-**[Convert screenshot coordinates](https://rainhuang0220.github.io/cua-devtools/coordinates/)** on a resized image, padded frame, window crop or left-hand monitor. Select a point to see where the raw click would land and copy the mapping in Python or JavaScript. Your image stays in the tab.
+**[Convert screenshot coordinates](https://rainhuang0220.github.io/cua-devtools/coordinates/)** on a resized image, padded frame, window crop or left-hand monitor. Select a point to see where the raw click would land and copy the mapping in Python or JavaScript. Your image stays in the tab. [Why the same Playwright target is at (480, 320) in one screenshot and (240, 160) in another](docs/screenshot-clicks.md).
 
 ## Open a run
 

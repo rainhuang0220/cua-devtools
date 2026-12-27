@@ -22,7 +22,7 @@
 
 总是点偏时，试试[八点测量](https://rainhuang0220.github.io/cua-devtools/#calibrate)。前五个点估算偏移规律，后三个点独立复核。可对照[固定偏移示例](https://rainhuang0220.github.io/cua-devtools/#shift)和[缩放偏差示例](https://rainhuang0220.github.io/cua-devtools/#scale)。结果只适用于当前测试网格，不会改变系统设置。
 
-**[把截图坐标转成输入坐标](https://rainhuang0220.github.io/cua-devtools/coordinates/zh/)**。支持缩放截图、上下留白、局部裁剪和左侧副屏。点一下目标就能看到原坐标会落在哪里，并复制 Python 或 JavaScript 换算代码。图片只在当前标签页处理。
+**[把截图坐标转成输入坐标](https://rainhuang0220.github.io/cua-devtools/coordinates/zh/)**。支持缩放截图、上下留白、局部裁剪和左侧副屏。点一下目标就能看到原坐标会落在哪里，并复制 Python 或 JavaScript 换算代码。图片只在当前标签页处理。[实测同一按钮，为什么两张 Playwright 截图里的坐标相差一倍？](docs/screenshot-clicks.zh-CN.md)
 
 ## 打开自己的记录
 
