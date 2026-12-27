@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawn } from 'node:child_process'
+import { reportLink } from '../src/share.js'
 import { parse, MAX_BYTES } from '../src/parse.js'
 import { safeSummary, markdown } from '../src/analyze.js'
 
@@ -14,7 +15,7 @@ const help = 'CUA DevTools ' + pkg.version + '\n' + [
   '  cua-devtools doctor                         Open a local pointer and typing check',
   '  cua-devtools [view] <file> [--out run.html] [--no-open]',
   '  cua-devtools check <file> [--strict] [--json]',
-  '  cua-devtools report <file>                  Print a structural Markdown report',
+  '  cua-devtools report <file> [--link]         Print reviewed fields as Markdown or a URL',
   '',
   'Use - for stdin. Inputs may be CUA JSON, Freefall or DeskDive logs.',
   'An HTML replay can include screenshots and private text. Keep it private.',
@@ -73,7 +74,7 @@ async function main(argv) {
     if (op === 'view' && tok === '--out') {
       out = argv.shift()
       if (!out || out.startsWith('-') || !/\.html?$/i.test(out)) throw new Error('--out requires an HTML filename.')
-    } else if ((op === 'view' && tok === '--no-open') || (op === 'check' && ['--json', '--strict'].includes(tok))) flags.add(tok)
+    } else if ((op === 'report' && tok === '--link') || (op === 'view' && tok === '--no-open') || (op === 'check' && ['--json', '--strict'].includes(tok))) flags.add(tok)
     else if (tok === '--') args.push(...argv.splice(0))
     else if (tok !== '-' && tok.startsWith('-')) throw new Error('Unknown option. See --help.')
     else args.push(tok)
@@ -97,7 +98,14 @@ async function main(argv) {
     return
   }
   if (op === 'report') {
-    process.stdout.write(traces.map(markdown).join('\n---\n\n'))
+    if (flags.has('--link')) {
+      const links = traces.map(t=>reportLink(t))
+      if (links.includes(null)) throw new Error('Trace too large for a replay link. Use report without --link.')
+      console.error('Anyone with the link can read these actions, results, relative offsets and timings. Review before sharing.')
+      console.log(links.join('\n'))
+      return
+    }
+    process.stdout.write(traces.map(t=>markdown(t)).join('\n---\n\n'))
     return
   }
   let path = viewer

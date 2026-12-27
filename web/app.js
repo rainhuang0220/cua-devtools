@@ -1,6 +1,7 @@
+import { encodeReport, decodeReport, analysisLink } from '../src/share.js'
 import { mountCheckup } from './checkup.js'
 import { parse, normalize, MAX_BYTES } from '../src/parse.js'
-import { analyze, markdown } from '../src/analyze.js'
+import { analyze, renderReport } from '../src/analyze.js'
 import { icon } from './icons.js'
 import { paintFrame } from './frame.js'
 import { inspect, actionName, statusName, statusIcon, pad, glyph } from './inspector.js'
@@ -41,7 +42,7 @@ function button(id, svg, label, hide = false) {
   node.setAttribute('aria-label', label)
 }
 function titleFor(key) {
-  if (!key) return trace.title
+  if (!key) return trace.source === 'Shared report' ? t('Shared report', '分享报告') : trace.title
   return ({
     miss: t('Send the launch brief', '发送发布简报'),
     fixed: t('Send the launch brief · fixed', '发送发布简报 · 已修复'),
@@ -74,7 +75,7 @@ function refresh() {
   $('choose').setAttribute('aria-label', $('choose').title + ' · ' + titleFor(demo))
   const total = trace.steps.length
   const count = result.counts
-  const subtitle = [trace.source, total + t(total === 1 ? ' step' : ' steps',' 步')]
+  const subtitle = [trace.source === 'Shared report' ? t('Sender-provided summary', '由分享人提供的摘要') : trace.source, total + t(total === 1 ? ' step' : ' steps',' 步')]
   for (const kind of ['failed','verified','unverified','warning']) {
     if (count[kind]) subtitle.push('<span class="' + kind + '">' + count[kind] + ' ' +
       statusName(kind,t).toLowerCase() + (kind === 'warning' && count[kind] > 1 && !zh ? 's' : '') + '</span>')
@@ -88,7 +89,7 @@ function refresh() {
   button('keys','key',t('Keyboard shortcuts (?)','键盘快捷键 (?)'),true)
   button('marks','target',t('Show markers (M)','显示标记 (M)'),true)
   button('expand',expanded ? 'shrink' : 'expand',expanded ? t('Exit focus (F)','退出聚焦 (F)') : t('Focus screen (F)','聚焦画面 (F)'),true)
-  $('tip').innerHTML = icon('shield',15) + (demo ? (
+  $('tip').innerHTML = icon('shield',15) + (trace.source === 'Shared report' ? t('Values come from this link. No screenshots or source text.','结果来自链接，未附带截图或源文本。') : demo ? (
     trace.source === 'Playwright' ? t('Scripted Playwright demo in a local mailbox. No email was sent.', 'Playwright 脚本录制自本地测试邮箱，未发送真实邮件。') :
       t('Synthetic log using the upstream format. No screenshots are stored.', '按上游格式构造的日志样例，不含截图。')
   ) : t('Processed in this tab. Your trace stays on your device.', '文件仅在当前标签页处理。'))
@@ -136,7 +137,7 @@ function renderStep() {
   $('track').style.setProperty('--amount', (index / Math.max(1,result.rows.length - 1)) * 100 + '%')
   updatePlay()
   const screen = trace.screen
-  $('screensize').innerHTML = icon('monitor',16) + '<span>' + (screen ? screen.width + ' × ' + screen.height : t('Event log','事件日志')) + '</span>'
+  $('screensize').innerHTML = icon('monitor',16) + '<span>' + (screen ? Math.round(screen.width) + ' × ' + Math.round(screen.height) : t('Event log','事件日志')) + '</span>'
   $('modes').innerHTML = ['before','after','diff'].map((m,i) =>
     '<button data-mode="' + m + '" aria-pressed="' + (m === mode) + '"' + (!both && (m !== mode || !s.before && !s.after) ? ' disabled' : '') +
     '>' + (i === 2 ? icon('diff',13) : '') + t(['Before','After','Diff'][i],['之前','之后','差异'][i]) + '</button>').join('')
@@ -157,7 +158,7 @@ function leaveCheckup() {
   $('lang').hidden = false
   $('open').hidden = false
   $('guide').hidden = false
-  if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (demo ? '#' + demo : ''))
+  if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (trace.source === 'Shared report' ? '#report=' + encodeReport(trace, result) : demo ? '#' + demo : ''))
   refresh()
 }
 function testAgent() {
@@ -179,13 +180,13 @@ function testAgent() {
 }
 $('doctor').onclick = testAgent
 
-function load(key, view = 0, override) {
+function load(key, view = 0, override, report) {
   leaveCheckup()
   stop()
   demo = key
   chosen = view
-  trace = key ? runs[key] : local[chosen]
-  result = analyze(trace)
+  trace = report ? report.trace : key ? runs[key] : local[chosen]
+  result = report ? report.analysis : analyze(trace)
   index = override ?? (key === 'fixed' ? 5 : result.focus)
   mode = 'after'
   marks = true
@@ -193,7 +194,7 @@ function load(key, view = 0, override) {
   refresh()
   modal.close()
   if (location.protocol !== 'file:') {
-    const hash = key === 'miss' || !key ? '' : '#' + key
+    const hash = report ? '#report=' + encodeReport(trace,result) : key === 'miss' || !key ? '' : '#' + key
     history.replaceState(null, '', location.pathname + hash)
   }
 }
@@ -307,16 +308,29 @@ async function copy(text, btn, field) {
   }
 }
 $('report').onclick = () => {
-  const content = markdown(trace)
+  const content = renderReport(result)
+  const link = analysisLink(result)
   show(t('Issue report','故障报告'),
-    '<p>' + t('Review before sharing. Only step numbers, action types, outcomes, relative distances and timings are included. No images, labels, input values, identifiers or absolute positions.',
-      '分享前请检查。仅包含步骤编号、动作类型、结果、相对偏移和耗时。没有截图、标签、输入内容、标识符或绝对坐标。') +
+    '<p>' + t('Review before sharing. The report excludes screenshots, free text, identifiers and absolute coordinates. It includes actions, results, relative distances and rounded timings.',
+      '分享前请检查。报告不包含截图、自由文本、标识符或绝对坐标。它保留动作类型、结果、相对距离和取整后的耗时。') +
     '</p><textarea id="preview" aria-label="Markdown" readonly></textarea><div class="modalBtns"><button id="download" class="bordered">' +
-    icon('download') + t('Save .md','保存 .md') + '</button><button id="copy" class="primary">' + icon('copy') + t('Copy Markdown','复制 Markdown') + '</button></div>')
+    icon('download') + t('Save .md','保存 .md') + '</button><button id="copy" class="primary">' + icon('copy') + t('Copy Markdown','复制 Markdown') + '</button></div>' +
+    (link ? '<div class="shareBlock"><h3>' + t('Share a replay without screenshots','分享不含截图的回放') + '</h3><p>' +
+      t('The link also contains rounded X and Y offsets. Anyone with this link can read it. No upload, no expiry, no revocation.',
+        '链接中还包含取整后的横向和纵向偏移。任何拿到链接的人都能读到它。无需上传，链接不会过期，也无法撤回。') +
+      '</p><input aria-label="' + t('Report URL','报告链接') + '" id="reportURL" readonly><div class="modalBtns"><a id="previewLink" class="bordered" target="_blank" rel="noopener noreferrer">' +
+      icon('eye') + t('Preview link','预览链接') + '</a><button class="bordered" id="copyLink">' + icon('copy') + t('Copy replay link','复制回放链接') + '</button></div></div>' :
+      '<p>' + t('This trace is too long for a link. Save the reviewed Markdown instead.','记录过长，无法生成链接。可以保存检查后的 Markdown。') + '</p>'))
   $('preview').value = content
   $('download').onclick = () => save(content,'cua-report.md','text/markdown')
   $('copy').onclick = () => copy(content,$('copy'),$('preview'))
+  if (link) {
+    $('reportURL').value = link
+    $('previewLink').href = link
+    $('copyLink').onclick = () => copy(link,$('copyLink'),$('reportURL'))
+  }
 }
+
 function quickstart() {
   show(t('Inspect a run','检查一次运行'),
     '<p>' + t('Drag in one JSON or JSONL file. The viewer works offline and reads only the file you pick.',
@@ -378,15 +392,28 @@ document.addEventListener('drop', e => {
   if (e.dataTransfer.files.length !== 1) return message(t('Drop one file at a time.', '请一次拖入一个文件。'))
   openFile(e.dataTransfer.files[0])
 })
+function openReport(key) {
+  try {
+    const decoded = decodeReport(key.slice(7))
+    load(null,-1,undefined,decoded)
+  } catch {
+    load('miss')
+    message(t('Invalid replay link. Showing the demo instead.', '回放链接无效，已打开演示记录。'))
+  }
+}
 const embedded = $('embedded').textContent
 if (embedded !== 'null') { local = parse(embedded); load(null); if (local.length > 1) choose() }
 else {
   const key = location.hash.slice(1)
-  load(templates.includes(key) ? key : 'miss')
-  if (key === 'check') testAgent()
+  if (key.startsWith('report=')) openReport(key)
+  else {
+    load(templates.includes(key) ? key : 'miss')
+    if (key === 'check') testAgent()
+  }
 }
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#check') testAgent()
+  if (location.hash.startsWith('#report=')) openReport(location.hash.slice(1))
+  else if (location.hash === '#check') testAgent()
   else if (templates.includes(location.hash.slice(1))) load(location.hash.slice(1))
 })
 

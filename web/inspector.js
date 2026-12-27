@@ -58,6 +58,10 @@ export function inspect({ trace, row, demo, t, esc }) {
       '<span>' + esc(name) + '</span><b>' + (pass == null ? '—' : pass ? ok : fail) + '</b></div>'
   }
   let details = ''
+  if (trace.source === 'Shared report' && delta) {
+    details += kv(t('Relative X', '横向偏移'),delta.dx+' px','mono')
+    details += kv(t('Relative Y', '纵向偏移'),delta.dy+' px','mono')
+  }
   if (target) {
     details += kv('<i class="swatch aim"></i>' + t('Target', '预期目标'), esc(target.name || s.label || action))
     details += kv(t('Center', '中心坐标'), xy([target.x + target.width / 2, target.y + target.height / 2]), 'mono')

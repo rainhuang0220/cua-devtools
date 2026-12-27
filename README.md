@@ -37,16 +37,18 @@ Freefall and DeskDive examples use synthetic records based on their public forma
 Node.js 20+ and Git. Install directly from the tagged GitHub release. The CLI has zero runtime dependencies.
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.1.0
+npx --yes github:rainhuang0220/cua-devtools#v0.2.0
 ```
 
 For repeated use, install once in your project.
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.1.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.2.0
+npx cua-devtools doctor
 npx cua-devtools view run.json
 npx cua-devtools check run.json --json
 npx cua-devtools report run.json > issue.md
+npx cua-devtools report run.json --link
 ```
 
 `check` exits with `1` on a failed step, `2` on invalid input and `0` otherwise. Use `--strict` to fail on warnings or unverified steps as well. The result covers every step, even when a retry succeeds. Use `-` to read stdin.
@@ -89,6 +91,8 @@ node bin/cua-devtools.js view miss.trace.json
 ## Share evidence
 
 **Issue report** previews Markdown before copying or downloading it. It includes action types, statuses, step numbers, relative distances and durations. It omits arbitrary text, file paths, identifiers, absolute coordinates and screenshots. Review it before posting.
+
+**Copy replay link** creates a [screen-free summary](https://rainhuang0220.github.io/cua-devtools/#report=r1.2.2.8.0.1n.0.0.1_8.2.8.0.8_8.2.8.0.3_8.2.8.0.4_k.2.8.0.1_2.1.7.5.8.-34.0.34_d.3.0.3k.-1) in the URL fragment. It also includes rounded horizontal and vertical offsets. Anyone with the link can read it. Preview before sharing. No server stores the report for you to revoke later. Long traces use Markdown.
 
 Raw traces and HTML replays can contain private information. Screenshots are off by default. `view` writes a private local copy and prints its path. Remove it when finished. The viewer never sends your trace to a server. [Privacy and limits](SECURITY.md)
 

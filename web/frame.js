@@ -126,10 +126,40 @@ function placeholder(trace, row, t, esc) {
     '</strong>' + (info ? '<code>' + esc(info) + '</code>' : '') + '<p>' + note + '</p></div>'
 }
 
+function sharedFrame(row, t) {
+  const d = row.delta
+  const diagram = d ? (() => {
+    const length = Math.hypot(d.dx, d.dy)
+    const ratio = Math.min(245 / Math.max(1, Math.abs(d.dx)), 112 / Math.max(1, Math.abs(d.dy)), 3.5)
+    const x = 400 + d.dx * ratio, y = 232 + d.dy * ratio
+    const color = d.outside ? '#ff805f' : '#65d2ac'
+    let shape = '<circle cx="400" cy="232" r="28" stroke="#67ddae" fill="#67ddae13" stroke-width="2.5"/>' +
+      '<path d="M400 194v76M362 232h76" stroke="#67ddae" stroke-width="2"/>'
+    if (length) shape += '<path d="M400 232L' + x + ' ' + y + '" stroke="' + color + '" stroke-width="2" stroke-dasharray="6 5"/>'
+    shape += '<circle cx="' + x + '" cy="' + y + '" r="12" fill="' + color + '" stroke="#191a1e" stroke-width="3"/>'
+    const delta = 'Δx  ' + (d.dx>0?'+':'') + d.dx + '       Δy  ' + (d.dy>0?'+':'') + d.dy
+    return '<svg width="100%" height="100%" viewBox="0 0 800 430" class="relativePlot" role="img" aria-label="' + delta + '">' +
+      '<g fill="none" stroke="#34363d" stroke-width="1.2"><circle cx="400" cy="232" r="71"/><circle cx="400" cy="232" r="113"/><path d="M70 232H730M400 97V370"/></g>' + shape +
+      '<text x="400" y="58" text-anchor="middle" fill="#f5f5f5" font-size="33" font-weight="580">' + d.distance + t(' px from center',' px 偏移') + '</text>' +
+      '<text x="400" y="89" text-anchor="middle" fill="#a9adb7" font-size="17" style="font-family:geist-mono" xml:space="preserve">' + delta + '</text>' +
+      '<text x="400" y="405" text-anchor="middle" fill="#b5b9c2" font-size="16">' +
+      t('Target center → recorded event · diagram only', '目标中心 → 记录的落点 · 仅为相对位置示意') + '</text></svg>'
+  })() : '<div class="emptyFrame">' + icon(row.step.action,36) + '<strong>' + row.step.action + '</strong><p>' +
+    t('Shared report · screenshots and free text omitted', '分享报告 · 已省略截图和自由文本') + '</p></div>'
+  return '<div class="empty">' + diagram + '</div>'
+}
+
 export async function paintFrame({ trace, row, mode, marks, t, esc }) {
   const request = ++paint
   const node = document.getElementById('frame')
   const s = row.step
+  if (trace.source === 'Shared report') {
+    node.classList.add('layoutOnly')
+    node.innerHTML = sharedFrame(row, t)
+    node.style.setProperty('--ratio', 800/430)
+    node.dataset.step = row.index + 1
+    return
+  }
   const before = trace.frames[s.before]
   const after = trace.frames[s.after]
   const url = mode === 'before' ? before : after

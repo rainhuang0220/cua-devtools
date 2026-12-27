@@ -41,3 +41,17 @@ test('doctor opens the local test without starting a server', () => {
   assert.equal(result.status,0)
   assert.match(result.stdout.trim(),/^file:.*index\.html#check$/)
 })
+
+test('a two-run report never confuses array indexes with analysis, and link export is explicit', () => {
+  const sample = JSON.parse(readFileSync(new URL('../examples/minimal.json',import.meta.url),'utf8'))
+  const both = JSON.stringify([sample,sample])
+  const report = exec(['report','-'],both)
+  assert.equal(report.status,0)
+  assert.equal(report.stdout.split('## Computer-use trace').length,3)
+  const result = exec(['report','-','--link'],both)
+  assert.equal(result.status,0)
+  assert.equal(result.stdout.trim().split('\n').length,2)
+  assert.match(result.stdout,/#report=r1\./)
+  assert.doesNotMatch(result.stdout,/Keep shopping|Checkout/)
+  assert.match(result.stderr,/Anyone/)
+})

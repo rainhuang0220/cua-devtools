@@ -37,16 +37,18 @@ Freefall 和 DeskDive 示例按上游公开格式构造。日志里没有的截�
 需要 Node.js 20+ 和 Git，直接使用 GitHub 上的版本。
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.1.0
+npx --yes github:rainhuang0220/cua-devtools#v0.2.0
 ```
 
 在项目里安装一次后，可以反复使用。
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.1.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.2.0
+npx cua-devtools doctor
 npx cua-devtools view run.json
 npx cua-devtools check run.json --json
 npx cua-devtools report run.json > issue.md
+npx cua-devtools report run.json --link
 ```
 
 `check` 有步骤失败时返回 1，输入错误时返回 2，其他情况返回 0。加 `--strict` 后警告和未验证步骤也会返回 1。重试成功后，之前失败的步骤仍保留。文件名使用 `-` 可从标准输入读取。
@@ -72,6 +74,8 @@ await rec.save('run.json')
 该调用会真实点击，请使用你控制的测试环境。传入 `at` 可记录 Agent 选择的坐标，省略时点当前目标的中心。异步页面需要在检查函数里等待结果，并设置超时。[运行完整示例](README.md#record-a-run) · [格式与边界](docs/format.md)
 
 ## 隐私
+
+「复制回放链接」将[不含截图的摘要](https://rainhuang0220.github.io/cua-devtools/#report=r1.2.2.8.0.1n.0.0.1_8.2.8.0.8_8.2.8.0.3_8.2.8.0.4_k.2.8.0.1_2.1.7.5.8.-34.0.34_d.3.0.3k.-1)写入网址的片段部分。链接额外包含取整后的横向和纵向偏移。拿到链接即可查看，分享后无法撤回，请先预览。记录过长时可改用 Markdown。
 
 截图默认关闭。原始记录和 HTML 回放可能包含敏感内容。`view` 会打印本地副本路径，用完后请自行删除。故障报告只输出动作类型、步骤、状态、相对距离和耗时，不包含任意文本、截图、绝对坐标或身份信息。分享前请检查预览。
 

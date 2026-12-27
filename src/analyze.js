@@ -87,7 +87,10 @@ export function analyze(trace) {
 
 // This projection is also used by the CLI. Never interpolate source strings in shared output.
 export function safeSummary(trace) {
-  const { counts, rows } = analyze(trace)
+  return project(analyze(trace))
+}
+
+function project({counts, rows}) {
   return {
     counts,
     steps: rows.map(({ step: s, index, status, codes, delta }) => ({
@@ -101,7 +104,11 @@ export function safeSummary(trace) {
 }
 
 export function markdown(trace) {
-  const { steps, counts } = safeSummary(trace)
+  return renderReport(analyze(trace))
+}
+
+export function renderReport(analysis) {
+  const { steps, counts } = project(analysis)
   const result = [
     '## Computer-use trace',
     '',

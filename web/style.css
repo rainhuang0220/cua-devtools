@@ -235,3 +235,11 @@ code,#preview{display:block;width:100%;padding:12px;border:1px solid var(--line)
 }
 @media(max-width:425px){nav a,nav button{padding:6px}nav .primary{margin-left:3px;padding:7px 8px}.head .brand{font-size:16px}}
 @media(max-width:372px){nav #guide{display:none}.head .brand{font-size:15px}.brand img{width:22px;height:22px}}
+
+.shareBlock{border-top:1px solid var(--line);margin-top:23px}
+.shareBlock h3{font-size:16px}
+.shareBlock p{font-size:13px;margin:7px 0 12px}
+.shareBlock input{width:100%;border:1px solid var(--line);border-radius:7px;background:#121316;color:#c6c8ce;padding:10px;font:12px var(--mono)}
+.shareBlock .modalBtns{margin-top:12px}
+.relativePlot{display:block;width:100%;height:100%}
+@media(max-height:820px){#preview{height:180px}.modalBtns{margin-top:14px}}
