@@ -1,5 +1,6 @@
 import { build } from 'esbuild'
-import { readFile, writeFile } from 'node:fs/promises'
+import { coordinatePage } from '../web/coordinates/template.js'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { version } from 'node:process'
 import { parse } from '../src/parse.js'
 
@@ -32,3 +33,17 @@ const html = (await utf8('web/index.html')).replace(/\{\{(\w+)\}\}/g, (_, name) 
 })
 await writeFile('docs/index.html', html)
 console.log('CUA DevTools ' + pkg.version + ' · single HTML file · ' + Math.ceil(Buffer.byteLength(html) / 1024) + ' KiB · Node ' + version)
+
+const mapping = await build({
+  entryPoints: ['web/coordinates/client.js'], bundle: true, minify: true, legalComments: 'none',
+  target: 'es2022', platform: 'browser', format: 'iife', write: false
+})
+const mapperCSS = fonts + await utf8('web/coordinates/style.css')
+for (const zh of [false,true]) {
+  const dir = 'docs/coordinates' + (zh ? '/zh' : '')
+  const content = coordinatePage({zh,css:mapperCSS,script:mapping.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'),
+    logo:chunks.icon,license:chunks.fontLicense})
+  await mkdir(dir,{recursive:true})
+  await writeFile(dir+'/index.html',content)
+  console.log(dir,Math.ceil(Buffer.byteLength(content)/1024)+' KiB')
+}

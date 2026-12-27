@@ -279,6 +279,9 @@ code,#preview{display:block;width:100%;padding:12px;border:1px solid var(--line)
 #progress .filled{background:var(--green)}
 #progress .next{background:#ff825b}
 .calPrompt{margin-top:16px}
+.mapLink{margin:15px 0 4px;padding:9px 13px;font-size:13px}
+.calPrompt:not([hidden])+.mapLink{margin-top:0}
+.mapLink>svg:first-child{color:#ff9d79}
 @media(max-width:700px){
  .probeNav button{font-size:12px;margin-top:10px;padding:6px 9px}
  .plotKey{gap:8px;font-size:10px}

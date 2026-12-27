@@ -20,6 +20,8 @@ The page measures clicks it receives inside the grid, in CSS pixels. It cannot t
 
 If the click keeps missing, [measure eight points](https://rainhuang0220.github.io/cua-devtools/#calibrate). Five clicks estimate the pattern and three test it. Compare a simulated [fixed shift](https://rainhuang0220.github.io/cua-devtools/#shift) with [1.2× scaling](https://rainhuang0220.github.io/cua-devtools/#scale). [Read the diagnostics](docs/calibration.md)
 
+**[Convert screenshot coordinates](https://rainhuang0220.github.io/cua-devtools/coordinates/)** on a resized image, padded frame, window crop or left-hand monitor. Select a point to see where the raw click would land and copy the mapping in Python or JavaScript. Your image stays in the tab.
+
 ## Open a run
 
 Drop one JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cua-devtools/). No signup, model key or backend. To work fully offline, save the [standalone HTML](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) and open it locally.

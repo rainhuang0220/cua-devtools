@@ -48,6 +48,8 @@ export function mountCalibration({t, close, inspect, copy, save, switchTest, exa
     '<div class="box directions calPrompt"><div><h3>' + icon('copy') + t('Give your agent this instruction','把这段指令交给你的 Agent') +
     '</h3><textarea readonly id="taskPrompt" aria-label="' + t('Test prompt','测试指令') + '"></textarea></div>' +
     '<button id="copyPrompt" class="primary">' + icon('copy') + t('Copy prompt','复制指令') + '</button></div>' +
+    '<a class="mapLink bordered" target="_blank" rel="noopener noreferrer" href="https://rainhuang0220.github.io/cua-devtools/coordinates/' + t('','zh/') + '">' +
+    icon('target') + t('Convert screenshot coordinates','换算截图坐标') + icon('link',14) + '</a>' +
     '<p class="probePrivacy">' + icon('shield',15) + t('Only in-grid clicks are measured. The estimate applies to this grid. It cannot identify an OS setting or change your system.',
       '只测量网格内落点。估算只适用于当前网格，无法判定操作系统设置，也不会更改系统。') + '</p>'
   const board = $('calibrationBoard')

@@ -25,6 +25,8 @@ The first five observations estimate a translation and a separate linear fit on 
 
 On a sufficiently large grid the shift preview uses `(+87, -18)` CSS px. On smaller grids it limits the distance to stay inside. If independent measurements confirm that the screenshot covers a crop of a viewport, convert the requested location once at the boundary. For an uncropped 1280 × 720 image resized from a 1920 × 1080 viewport, image point `(320, 240)` corresponds to viewport point `(480, 360)`. Keep image size, viewport and any crop origin from the same observation.
 
+[Open the coordinate mapper](https://rainhuang0220.github.io/cua-devtools/coordinates/) to try those values, inspect a screenshot in the browser and copy a checked conversion for Python or JavaScript. It works with independent axis scales, explicit image padding and negative origins.
+
 ## Recheck a saved run
 
 Click **Save JSON**. From a project with CUA DevTools installed, run

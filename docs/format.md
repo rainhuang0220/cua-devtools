@@ -21,7 +21,7 @@ An input dispatch succeeded, but the recipient field failed its check. `check ru
 
 ## Fields
 
-Use a single coordinate space throughout a run. For a browser viewport, use CSS pixels relative to the top left. If your model sees a resized frame, convert model coordinates to the event coordinate space before exporting. Keep the original scale and crop offset in your own adapter. Never substitute requested coordinates for observed ones.
+Use a single coordinate space throughout a run. For a browser viewport, use CSS pixels relative to the top left. If your model sees a resized frame, convert model coordinates to the event coordinate space before exporting. Keep the original scale and crop offset in your own adapter. Never substitute requested coordinates for observed ones. [Calculate a mapping for a crop, resize or second display](https://rainhuang0220.github.io/cua-devtools/coordinates/).
 
 | Field | Meaning |
 | --- | --- |
