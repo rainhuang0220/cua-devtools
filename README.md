@@ -4,11 +4,19 @@
 
 Replay computer-use agents locally. See where a click landed, what changed on screen, and whether the app reached the state you expected.
 
-**[Open the interactive replay](https://rainhuang0220.github.io/cua-devtools/)** · [Empty input](https://rainhuang0220.github.io/cua-devtools/#empty) · [Download the offline viewer](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [简体中文](README.zh-CN.md)
+**[Open the interactive replay](https://rainhuang0220.github.io/cua-devtools/)** · **[Test your own agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [Empty input](https://rainhuang0220.github.io/cua-devtools/#empty) · [Download the offline viewer](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [简体中文](README.zh-CN.md)
 
 [![A Playwright click lands 112 pixels left of Send. The tool returns OK, the state check fails, and a corrected run reaches Message sent.](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
 
 In the [scripted browser demo](examples/mail.mjs), step 6 returns `OK`. The browser delivered a click at `(856, 555)`, **112 CSS pixels left** of the Send button’s center. Select **Diff** to see the draft count increase. Select **Compare fixed run** to see the receipt appear. The mailbox is a local fixture. No message leaves your machine.
+
+## Test your agent without an SDK
+
+1. Open the [pointer and typing check](https://rainhuang0220.github.io/cua-devtools/#check) in the browser your agent controls.
+2. Copy the instruction into your agent. It asks for three target clicks and one fixed test string.
+3. Inspect individual offsets, missed attempts and the field match. **Save JSON** for a regression test or **Inspect trace** to review each attempt.
+
+The page measures clicks it receives inside the grid, in CSS pixels. It cannot tell a human click from an agent click, observe clicks outside the grid or diagnose OS-level causes. Keyboard activations without coordinates count toward activation, never toward the distance median. The field is cleared when the test finishes. Only the match result goes into the trace.
 
 ## Open a run
 

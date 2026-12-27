@@ -35,3 +35,9 @@ test('private HTML is non-overwriting and embedded JSON cannot break out of its 
   const json = html.split('id="embedded">')[1].split('</script>')[0]
   assert.equal(JSON.parse(json)[0].title,JSON.parse(input).title)
 })
+
+test('doctor opens the local test without starting a server', () => {
+  const result = exec(['doctor','--no-open'])
+  assert.equal(result.status,0)
+  assert.match(result.stdout.trim(),/^file:.*index\.html#check$/)
+})

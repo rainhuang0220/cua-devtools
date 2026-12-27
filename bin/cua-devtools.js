@@ -11,6 +11,7 @@ const viewer = fileURLToPath(new URL('../docs/index.html', import.meta.url))
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url)))
 const help = 'CUA DevTools ' + pkg.version + '\n' + [
   '  cua-devtools                                Open the offline demo',
+  '  cua-devtools doctor                         Open a local pointer and typing check',
   '  cua-devtools [view] <file> [--out run.html] [--no-open]',
   '  cua-devtools check <file> [--strict] [--json]',
   '  cua-devtools report <file>                  Print a structural Markdown report',
@@ -44,8 +45,8 @@ async function readInput(file) {
   return parse(new TextDecoder('utf-8', { fatal: true }).decode(data))
 }
 
-function launch(path) {
-  const url = pathToFileURL(path).href
+function launch(path, hash = '') {
+  const url = pathToFileURL(path).href + hash
   const system = process.platform
   const executable = system === 'darwin' ? 'open' : system === 'win32' ? 'rundll32.exe' : 'xdg-open'
   const args = system === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url]
@@ -57,6 +58,12 @@ function launch(path) {
 async function main(argv) {
   if (argv.includes('--help') || argv.includes('-h')) return console.log(help)
   if (argv.includes('--version') || argv.includes('-v')) return console.log(pkg.version)
+  if (argv[0] === 'doctor') {
+    if (argv.length > 2 || (argv[1] && argv[1] !== '--no-open')) throw new Error('Use doctor [--no-open].')
+    console.log(pathToFileURL(viewer).href + '#check')
+    if (argv[1] !== '--no-open') launch(viewer, '#check')
+    return
+  }
   const op = ['view', 'report', 'check'].includes(argv[0]) ? argv.shift() : 'view'
   const args = []
   const flags = new Set()

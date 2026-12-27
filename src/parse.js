@@ -13,7 +13,7 @@ const key = s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s)
 const string = s => typeof s === 'string' ? s.replace(/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, ' ').slice(0, 160) : undefined
 const bool = x => typeof x === 'boolean'
 const clocks = ['observation', 'transport', 'inference', 'line', 'dispatch', 'app_response', 'feedback', 'approval']
-const sources = ['CUA DevTools', 'Playwright', 'Freefall History', 'Freefall Run', 'DeskDive History', 'DeskDive Events']
+const sources = ['CUA DevTools', 'Playwright', 'Agent check', 'Freefall History', 'Freefall Run', 'DeskDive History', 'DeskDive Events']
 
 function requireValue(condition, message) {
   if (!condition) throw new Error(message)

@@ -4,11 +4,19 @@
 
 在本地回放电脑操作，查看点击落点、页面变化和结果检查。支持 Playwright、Freefall、DeskDive 和自定义 JSON。
 
-**[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · [输入丢失示例](https://rainhuang0220.github.io/cua-devtools/#empty) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
+**[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · **[测试自己的 Agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [输入丢失示例](https://rainhuang0220.github.io/cua-devtools/#empty) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
 
 [![回放一次偏左 112 像素的点击，并对比修复后的结果](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
 
 进入示例，第 6 步调用返回 `OK`，浏览器接收到的点击坐标为 `(856, 555)`，比「发送」按钮中心向左偏了 **112 个 CSS 像素**。点「差异」能看见草稿数增加。点「对比修复后的运行」能看见邮件发送成功的回执。[示例脚本](examples/mail.mjs)只操作本地测试页面，不发送邮件。
+
+## 无需 SDK 的自测
+
+1. 在 Agent 可操作的浏览器中打开[自测页](https://rainhuang0220.github.io/cua-devtools/#check)。
+2. 复制测试指令，交给 Agent 依次点击三个目标并填写固定测试字符串。
+3. 查看每次偏移、未命中次数和输入值是否匹配。点击「保存 JSON」可留作回归样例，点击「查看记录」可逐步复盘。
+
+页面只测量网格内收到的点击，单位为 CSS 像素。它不能辨别点击者、观测网格外的点击或定位操作系统层面的原因。没有指针坐标的键盘激活不参与距离中位数计算。完成时清空测试输入，记录只保存比对结果。
 
 ## 打开自己的记录
 

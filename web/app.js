@@ -1,3 +1,4 @@
+import { mountCheckup } from './checkup.js'
 import { parse, normalize, MAX_BYTES } from '../src/parse.js'
 import { analyze, markdown } from '../src/analyze.js'
 import { icon } from './icons.js'
@@ -17,6 +18,7 @@ for (const run of Object.values(runs)) {
 runs.freefall = normalize(freefall)[0]
 runs.deskdive = parse(deskdive)[0]
 const templates = Object.keys(runs)
+let unmount = null
 let local = []
 let demo, trace, result, index, chosen = 0
 let mode = 'after', marks = true, expanded = false
@@ -61,6 +63,7 @@ function refresh() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en'
   $('privacy').innerHTML = icon('shield',15) + t('Local only', '仅在本地')
   $('privacy').title = t('Your file is processed on this device. No uploads.', '文件只在本机处理，不会上传。')
+  button('doctor','target',t('Test your agent','自测 Agent'))
   button('open','folder',t('Open trace','打开记录'))
   button('guide','book',t('Quickstart','快速上手'))
   button('github','github','GitHub')
@@ -144,7 +147,40 @@ function renderStep() {
   paintFrame({ trace, row, mode, marks, t, esc })
 }
 
+function leaveCheckup() {
+  if (!unmount) return
+  unmount()
+  unmount = null
+  $('viewer').hidden = false
+  $('checkup').hidden = true
+  $('doctor').hidden = false
+  $('lang').hidden = false
+  $('open').hidden = false
+  $('guide').hidden = false
+  if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (demo ? '#' + demo : ''))
+  refresh()
+}
+function testAgent() {
+  stop()
+  if (unmount) return
+  modal.close()
+  if (expanded) focus()
+  $('viewer').hidden = true
+  $('doctor').hidden = true
+  $('lang').hidden = true
+  $('open').hidden = true
+  $('guide').hidden = true
+  $('checkup').hidden = false
+  unmount = mountCheckup({t, copy, save, close:leaveCheckup, inspect:run => {
+    local = [...normalize(run), ...local]
+    load(null)
+  }})
+  if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + '#check')
+}
+$('doctor').onclick = testAgent
+
 function load(key, view = 0, override) {
+  leaveCheckup()
   stop()
   demo = key
   chosen = view
@@ -306,7 +342,7 @@ $('keys').onclick = () => {
   show(t('Keyboard shortcuts','快捷键'),shortcuts.map(([k,v]) => '<div class="kv"><span>' + v + '</span><kbd>' + k + '</kbd></div>').join(''))
 }
 document.addEventListener('keydown', e => {
-  if (modal.open || e.altKey || e.metaKey || e.ctrlKey || ['TEXTAREA','SELECT','INPUT'].includes(e.target.tagName)) return
+  if (unmount || modal.open || e.altKey || e.metaKey || e.ctrlKey || ['TEXTAREA','SELECT','INPUT'].includes(e.target.tagName)) return
   const k = e.key.toLowerCase()
   if (k === ' ' && e.target.closest('button, a') && e.target.id !== 'play') return
   const bindings = { arrowleft: () => goto(index-1), arrowright: () => goto(index+1), ' ': togglePlay,
@@ -332,21 +368,26 @@ $('open').onclick = () => { stop(); $('file').click() }
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = '' }
 document.addEventListener('dragover', e => {
   e.preventDefault()
-  if (!modal.open && e.dataTransfer.types.includes('Files')) $('drop').hidden = false
+  if (!unmount && !modal.open && e.dataTransfer.types.includes('Files')) $('drop').hidden = false
 })
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').hidden = true })
 document.addEventListener('drop', e => {
   e.preventDefault()
   $('drop').hidden = true
-  if (modal.open) return
+  if (unmount || modal.open) return
   if (e.dataTransfer.files.length !== 1) return message(t('Drop one file at a time.', '请一次拖入一个文件。'))
   openFile(e.dataTransfer.files[0])
 })
 const embedded = $('embedded').textContent
 if (embedded !== 'null') { local = parse(embedded); load(null); if (local.length > 1) choose() }
-else load(templates.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'miss')
+else {
+  const key = location.hash.slice(1)
+  load(templates.includes(key) ? key : 'miss')
+  if (key === 'check') testAgent()
+}
 window.addEventListener('hashchange', () => {
-  if (templates.includes(location.hash.slice(1))) load(location.hash.slice(1))
+  if (location.hash === '#check') testAgent()
+  else if (templates.includes(location.hash.slice(1))) load(location.hash.slice(1))
 })
 
 new ResizeObserver(() => {
