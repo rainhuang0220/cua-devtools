@@ -64,7 +64,12 @@ try{
   await go('[data-mode=after]',6,true,4)
   await go('#swap',22,true,11)
   await go('#swap',10,true,1)
-  await go('#report',17,true,10)
+  await go('#report',4,true,10)
+  await go('#asImage',15,true,7)
+  await p.waitForSelector('#saveImage:not(:disabled)')
+  const png = p.waitForEvent('download')
+  await p.click('#saveImage')
+  await (await png).saveAs('docs/step-report.png')
   await p.keyboard.press('Escape')
   await capture(180-count)
 } finally { await browser.close() }

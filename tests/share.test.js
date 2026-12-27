@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parse, analyze, markdown } from '../src/index.js'
+import { stepCard } from '../src/card.js'
 import { renderReport } from '../src/analyze.js'
 import { encodeReport, decodeReport } from '../src/share.js'
 import { readFileSync } from 'node:fs'
@@ -31,6 +32,36 @@ test('translating all coordinates never changes the shared link', () => {
   t.steps[0].landed[0] += 450
   t.steps[0].landed[1] += 550
   assert.equal(encodeReport(t),encodeReport(minimal))
+})
+
+test('the PNG model has no labels, frames, dimensions, times, raw coordinates or file identifiers',()=>{
+  const t=structuredClone(minimal)
+  const step=t.steps[0]
+  t.frames.private='data:image/png;base64,PRIVATE'
+  step.before='private'
+  step.label=step.hit=step.via=step.detail=step.target.name=step.check.name=t.title='DO_NOT_EXPORT'
+  t.screen={width:1792,height:1200}
+  step.landmark='DO_NOT_EXPORT'
+  step.ms=652
+  step.target.x+=419
+  step.landed[0]+=419
+  const data=stepCard(analyze(t),0,'DO_NOT_EXPORT')
+  assert.deepEqual(data,stepCard(analyze(minimal),0))
+  assert.deepEqual(data.delta,{x:-112,y:0,distance:112})
+  assert.doesNotMatch(JSON.stringify(data),/export|private|1792|1200|652|768|548|base64/i)
+})
+
+test('a step image distinguishes an errored check, an absent check and a failed check',()=>{
+  const [trace]=parse(JSON.stringify({format:'cua-devtools/v1',steps:[
+    {action:'click',point:[14,20],ok:true,checkError:true},
+    {action:'type',ok:true},
+    {action:'type',ok:true,check:{pass:false}}
+  ]}))
+  const result=analyze(trace)
+  assert.deepEqual([0,1,2].map(i=>stepCard(result,i).check),['error',null,false])
+  assert.equal(stepCard(result,0).delta,undefined)
+  assert.equal(stepCard(result,2,'shared').origin,'shared')
+  assert.deepEqual(stepCard(result,0).counts,result.counts)
 })
 
 test('invalid or oversized fragments are rejected without rendering attacker input', () => {

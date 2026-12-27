@@ -1,3 +1,5 @@
+import { stepCard } from '../src/card.js'
+import { drawCard } from './card.js'
 import { encodeReport, decodeReport, analysisLink } from '../src/share.js'
 import { mountCalibration } from './calibration.js'
 import { mountCheckup } from './checkup.js'
@@ -321,17 +323,46 @@ async function copy(text, btn, field) {
 $('report').onclick = () => {
   const content = renderReport(result)
   const link = analysisLink(result)
+  const origin = demo || trace.source === 'Calibration example' ? 'example' :
+    trace.source === 'Shared report' ? 'shared' : 'local'
+  const model = stepCard(result,index,origin)
   show(t('Issue report','故障报告'),
-    '<p>' + t('Review before sharing. The report excludes screenshots, free text, identifiers and absolute coordinates. It includes actions, results, relative distances and rounded timings.',
+    '<div class="seg reportFormats"><button aria-pressed="true" id="asText">Markdown</button>' +
+    '<button aria-pressed="false" id="asImage">' + t('Step image','步骤图片') + '</button></div>' +
+    '<section id="textReport"><p>' + t('Review before sharing. The report excludes screenshots, free text, identifiers and absolute coordinates. It includes actions, results, relative distances and rounded timings.',
       '分享前请检查。报告不包含截图、自由文本、标识符或绝对坐标。它保留动作类型、结果、相对距离和取整后的耗时。') +
     '</p><textarea id="preview" aria-label="Markdown" readonly></textarea><div class="modalBtns"><button id="download" class="bordered">' +
     icon('download') + t('Save .md','保存 .md') + '</button><button id="copy" class="primary">' + icon('copy') + t('Copy Markdown','复制 Markdown') + '</button></div>' +
+    '</section><section id="imageReport" hidden><p>' +
+    t('Review this step before sharing. The image shows action and check results plus relative offsets or run totals. No screenshots, labels or absolute coordinates.',
+      '请在分享前检查此步骤。图片包含操作和检查结果，以及相对偏移或整条记录的统计，不含截图、标签或绝对坐标。') +
+    '</p><canvas id="stepImage" width="1280" height="720" role="img"></canvas><div class="modalBtns">' +
+    '<button id="saveImage" class="primary" disabled>' + icon('download') + t('Save PNG','保存 PNG') + '</button></div></section>' +
     (link ? '<div class="shareBlock"><h3>' + t('Share a replay without screenshots','分享不含截图的回放') + '</h3><p>' +
       t('The link also contains rounded X and Y offsets. Anyone with this link can read it. No upload, no expiry, no revocation.',
         '链接中还包含取整后的横向和纵向偏移。任何拿到链接的人都能读到它。无需上传，链接不会过期，也无法撤回。') +
       '</p><input aria-label="' + t('Report URL','报告链接') + '" id="reportURL" readonly><div class="modalBtns"><a id="previewLink" class="bordered" target="_blank" rel="noopener noreferrer">' +
       icon('eye') + t('Preview link','预览链接') + '</a><button class="bordered" id="copyLink">' + icon('copy') + t('Copy replay link','复制回放链接') + '</button></div></div>' :
       '<p>' + t('This trace is too long for a link. Save the reviewed Markdown instead.','记录过长，无法生成链接。可以保存检查后的 Markdown。') + '</p>'))
+  const canvas = $('stepImage')
+  const formats = image => {
+    $('asText').setAttribute('aria-pressed',String(!image))
+    $('asImage').setAttribute('aria-pressed',String(image))
+    $('textReport').hidden=image
+    $('imageReport').hidden=!image
+    if (!image || canvas.hasAttribute('aria-label')) return
+    document.fonts.ready.then(()=>{
+      if (!canvas.isConnected) return
+      drawCard(canvas,model,t)
+      $('saveImage').disabled = false
+    }).catch(()=>message(t('Image preview unavailable. Use Markdown.','图片预览不可用。请使用 Markdown。')))
+  }
+  $('asImage').onclick = () => formats(true)
+  $('asText').onclick = () => formats(false)
+  $('saveImage').onclick = () => canvas.toBlob(blob=>{
+    if (blob) save(blob,'cua-step-'+pad(model.index)+'.png','image/png')
+    else message(t('Could not create the image.','无法生成图片。'))
+  },'image/png')
   $('preview').value = content
   $('download').onclick = () => save(content,'cua-report.md','text/markdown')
   $('copy').onclick = () => copy(content,$('copy'),$('preview'))

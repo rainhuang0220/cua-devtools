@@ -24,7 +24,7 @@ If the click keeps missing, [measure eight points](https://rainhuang0220.github.
 
 ## Open a run
 
-Drop one JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cua-devtools/). No signup, model key or backend. To work fully offline, save the [standalone HTML](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) and open it locally.
+Drop one JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cua-devtools/). For native Playwright `trace.zip` archives, use [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer). No signup, model key or backend. To work fully offline, save the [standalone HTML](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) and open it locally.
 
 | Input | What you can inspect | Try it |
 | --- | --- | --- |
@@ -135,6 +135,8 @@ node bin/cua-devtools.js view miss.trace.json
 ## Share evidence
 
 **Issue report** previews Markdown before copying or downloading it. It includes action types, statuses, step numbers, relative distances and durations. It omits arbitrary text, file paths, identifiers, absolute coordinates and screenshots. Review it before posting.
+
+For one step, choose **Issue report → Step image → Save PNG** in the [web viewer](https://rainhuang0220.github.io/cua-devtools/). It redraws just the selected result and relative offsets, or run counts if there is no measured offset. [See an example](docs/step-report.png)
 
 **Copy replay link** creates a [screen-free summary](https://rainhuang0220.github.io/cua-devtools/#report=r1.2.2.8.0.1n.0.0.1_8.2.8.0.8_8.2.8.0.3_8.2.8.0.4_k.2.8.0.1_2.1.7.5.8.-34.0.34_d.3.0.3k.-1) in the URL fragment. It also includes rounded horizontal and vertical offsets. Anyone with the link can read it. Preview before sharing. No server stores the report for you to revoke later. Long traces use Markdown.
 

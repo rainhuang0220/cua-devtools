@@ -2,7 +2,7 @@
 
 **Agent 说「邮件已发送」，实际点了「存草稿」。**
 
-在本地回放电脑操作，查看点击落点、页面变化和结果检查。可直接打开 OpenAI Responses、Claude Messages、Freefall、DeskDive 和 Playwright 记录。
+在本地回放电脑操作，查看点击落点、页面变化和结果检查。可直接打开 OpenAI Responses、Claude Messages、Freefall、DeskDive 记录和本项目的 Playwright 录制文件。
 
 **[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · **[测试自己的 Agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [测量偏移](https://rainhuang0220.github.io/cua-devtools/#calibrate) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
 
@@ -24,7 +24,7 @@
 
 ## 打开自己的记录
 
-把一个 JSON 或 JSONL 文件拖进[查看器](https://rainhuang0220.github.io/cua-devtools/)。无需登录、API Key 或后端。敏感环境可下载 HTML，断网后在本地打开。
+把一个 JSON 或 JSONL 文件拖进[查看器](https://rainhuang0220.github.io/cua-devtools/)。无需登录、API Key 或后端。Playwright 自带的 `trace.zip` 可以用 [Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer) 打开。敏感环境可下载 HTML，断网后在本地打开。
 
 | 输入 | 可检查的信息 |
 | --- | --- |
@@ -120,6 +120,8 @@ await rec.save('run.json')
 该调用会真实点击，请使用你控制的测试环境。传入 `at` 可记录 Agent 选择的坐标，省略时点当前目标的中心。异步页面需要在检查函数里等待结果，并设置超时。[运行完整示例](README.md#record-a-run) · [格式与边界](docs/format.md)
 
 ## 隐私
+
+在[网页版](https://rainhuang0220.github.io/cua-devtools/)选择「故障报告 → 步骤图片 → 保存 PNG」，可导出一张[诊断图](docs/step-report.png)。图片只绘制当前步骤的结果和相对偏移，没有测量偏移时改用整条记录的统计。图中没有原始截图。
 
 「复制回放链接」将[不含截图的摘要](https://rainhuang0220.github.io/cua-devtools/#report=r1.2.2.8.0.1n.0.0.1_8.2.8.0.8_8.2.8.0.3_8.2.8.0.4_k.2.8.0.1_2.1.7.5.8.-34.0.34_d.3.0.3k.-1)写入网址的片段部分。链接额外包含取整后的横向和纵向偏移。拿到链接即可查看，分享后无法撤回，请先预览。记录过长时可改用 Markdown。
 
