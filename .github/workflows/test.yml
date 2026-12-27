@@ -20,3 +20,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run check
       - run: git diff --exit-code -- docs/index.html
+      - name: Test the Python wheel with the same Chromium revision
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cua-python"
+          "$RUNNER_TEMP/cua-python/bin/python" -m pip install --disable-pip-version-check 'playwright==1.66.1' .
+          "$RUNNER_TEMP/cua-python/bin/python" -I tests/test_python.py

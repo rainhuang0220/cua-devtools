@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cua-devtools"
+version = "0.3.0"
+description = "Record computer-use actions and independent state checks on a Playwright page."
+readme = "python/README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://rainhuang0220.github.io/cua-devtools/"
+Repository = "https://github.com/rainhuang0220/cua-devtools"
+Issues = "https://github.com/rainhuang0220/cua-devtools/issues"
+
+[tool.setuptools]
+package-dir = { "" = "python" }
+py-modules = ["cua_devtools"]
+include-package-data = false

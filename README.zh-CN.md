@@ -26,7 +26,7 @@
 
 | 输入 | 可检查的信息 |
 | --- | --- |
-| [Playwright](src/playwright.js) | 目标范围、浏览器实际接收的点击、状态检查、可选的前后截图 |
+| Playwright · [Python](python/README.md) / [JavaScript](src/playwright.js) | 目标范围、浏览器实际接收的点击、状态检查、可选的前后截图 |
 | [OpenAI Responses](https://rainhuang0220.github.io/cua-devtools/#responses) | 批量指令、重复坐标、首尾有记录的内嵌截图 |
 | [Claude Messages](https://rainhuang0220.github.io/cua-devtools/#messages) | 按 ID 匹配工具请求和回执，区分工具错误、跳过和缺少结果 |
 | Freefall · `~/Library/Application Support/Freefall/history.json` | 命令、执行结果、重复坐标与各阶段耗时 |
@@ -61,6 +61,23 @@ npx cua-devtools report run.json --link
 `check` 有步骤失败时返回 1，输入错误时返回 2，其他情况返回 0。加 `--strict` 后警告和未验证步骤也会返回 1。重试成功后，之前失败的步骤仍保留。文件名使用 `-` 可从标准输入读取。
 
 ## 接入 Playwright
+
+### Python
+
+[在项目的虚拟环境安装 Python 包](python/README.md)。支持同步和异步页面。
+
+```python
+from cua_devtools import Recorder
+
+rec = Recorder(page)
+rec.click("#send", at=(856, 555), label="发送",
+          check=lambda: page.is_visible("#receipt"))
+rec.save("run.trace.json")
+```
+
+[可运行示例](examples/python_mail.py) · [异步写法](python/README.md#asynchronous-playwright)
+
+### JavaScript
 
 ```js
 import { record } from 'cua-devtools/playwright'

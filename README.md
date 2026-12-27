@@ -26,7 +26,7 @@ Drop one JSON or JSONL file into the [viewer](https://rainhuang0220.github.io/cu
 
 | Input | What you can inspect | Try it |
 | --- | --- | --- |
-| [Playwright recorder](src/playwright.js) | Target bounds, delivered click, explicit state checks and optional before/after frames | [Missed click](https://rainhuang0220.github.io/cua-devtools/#miss) |
+| Playwright · [Python](python/README.md) and [JavaScript](src/playwright.js) | Target bounds, delivered click, explicit state checks and optional before/after frames | [Missed click](https://rainhuang0220.github.io/cua-devtools/#miss) |
 | [OpenAI Responses](docs/import.md#openai-responses) | Computer actions, repeated requests and embedded screenshots at batch boundaries | [Repeated request](https://rainhuang0220.github.io/cua-devtools/#responses) |
 | [Claude Messages](docs/import.md#claude-messages) | Computer tool calls, errors and screenshots matched by ID | [Tool error](https://rainhuang0220.github.io/cua-devtools/#messages) |
 | Freefall for macOS · `~/Library/Application Support/Freefall/history.json` | Commands, reported outcomes, repeated coordinates and timing breakdowns | [Repeated click](https://rainhuang0220.github.io/cua-devtools/#freefall) |
@@ -62,6 +62,23 @@ npx cua-devtools report run.json --link
 
 ## Record a run
 
+### Python
+
+[Install the Python wheel](python/README.md) in the environment where you run Playwright. Both sync and async pages are supported.
+
+```python
+from cua_devtools import Recorder
+
+rec = Recorder(page)
+rec.click("#send", at=(856, 555), label="Send",
+          check=lambda: page.is_visible("#receipt"))
+rec.save("run.trace.json")
+```
+
+[Runnable Python example](examples/python_mail.py) · [Async example](python/README.md#asynchronous-playwright)
+
+### JavaScript
+
 Pass your Playwright page, the intended target, and a check for an observable result. Supply `at` to record the point chosen by your agent. Omitting it clicks the current target center.
 
 ```js
@@ -82,7 +99,7 @@ await rec.click({
 await rec.save('run.json')
 ```
 
-The recorder **executes** this click. Use a test environment you control. For asynchronous apps, wait for the expected state inside the check with a bounded timeout. See [the complete runnable example](examples/mail.mjs) and [recorder limits](docs/format.md#playwright).
+Both recorders **execute** the supplied click. Use a test environment you control. For asynchronous apps, wait for the expected state inside the check with a bounded timeout. See [the complete runnable example](examples/mail.mjs) and [recorder limits](docs/format.md#playwright).
 
 Reproduce all three recordings without connecting to an agent or email account.
 

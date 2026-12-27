@@ -48,6 +48,10 @@ A failed check, failed action, outside click or wrong receiving element marks th
 
 ## Playwright
 
+[Python recorder](../python/README.md) · [Python example](../examples/python_mail.py)
+
+The JavaScript API below uses separate action and check functions.
+
 `record(page, options)` accepts `title`, `screenshots` (default `false`) and a locator and screenshot timeout in milliseconds (default `3000`). Await one operation at a time.
 
 ```js
