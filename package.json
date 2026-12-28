@@ -1,6 +1,6 @@
 {
   "name": "cua-devtools",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Replay computer-use agents locally. Catch missed clicks, empty inputs and unverified success.",
   "type": "module",
   "license": "MIT",

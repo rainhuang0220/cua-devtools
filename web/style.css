@@ -120,6 +120,7 @@ footer{padding:14px 1px 24px;color:#989ba4;gap:15px;font-size:12px}
 #start:hover{color:#fff;background:none}
 dialog{background:#1b1c20;border:1px solid #393b42;border-radius:15px;padding:0;width:min(94vw,560px);max-height:88dvh;color:#f4f4f8;box-shadow:0 20px 60px #0008}
 dialog::backdrop{background:#050609bc;backdrop-filter:blur(4px)}
+dialog.dropTarget{outline:2px dashed var(--hot);outline-offset:-4px}
 .dialogHead{padding:16px 20px;border-bottom:1px solid var(--line)}
 .dialogHead h2{font-size:20px;letter-spacing:-.65px;margin:0}
 .dialogBody{padding:21px 23px}

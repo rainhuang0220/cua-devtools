@@ -63,21 +63,25 @@ try {
   await page.waitForSelector('.nativeRow')
   assert.match(await page.locator('#inspection').innerText(),/Assertion failed/)
   await page.click('#guide')
+  const pick = await page.locator('#pick').boundingBox()
+  assert.ok(pick && pick.y >= 0 && pick.y + pick.height <= 810, 'Open trace should be in view')
   const download = page.waitForEvent('download')
   await page.click('#example')
   const archive=await download
   assert.equal(archive.suggestedFilename(),'example-trace.zip')
   assert.ok(fixture.equals(await readFile(await archive.path())))
-  await page.keyboard.press('Escape')
-  // Send the actual archive through the drop handler, including the browser's
-  // native deflate-raw path. The archive contains screenshots and source files.
+  // Follow the instruction in Quickstart without first dismissing the dialog.
+  // The actual archive contains screenshots, source files and deflate-raw data.
   const buffer=await readFile(file)
   const transfer=await page.evaluateHandle(base64=>{
     const data=new DataTransfer()
     data.items.add(new File([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],'trace.zip',{type:'application/zip'}))
     return data
   },buffer.toString('base64'))
-  await page.dispatchEvent('body','drop',{dataTransfer:transfer})
+  await page.dispatchEvent('#modal .dialogBody','dragover',{dataTransfer:transfer})
+  assert.ok(await page.locator('#modal.dropTarget').isVisible())
+  await page.dispatchEvent('#modal .dialogBody','drop',{dataTransfer:transfer})
+  assert.equal(await page.locator('#modal').isVisible(),false,'Quickstart should accept the trace')
   await page.waitForFunction(()=>document.querySelector('#choose').innerText.includes('Calls and assertions'))
   assert.equal(await page.locator('[data-call]').count(),5)
   assert.match(await page.locator('#inspection').innerText(),/Assertion failed/)
@@ -86,8 +90,17 @@ try {
   await page.click('#nextIssue')
   assert.equal(await page.locator('[data-call="4"]').getAttribute('aria-pressed'),'true')
   await page.click('#report')
+  await page.dispatchEvent('#modal .dialogBody','drop',{dataTransfer:transfer})
+  assert.ok(await page.locator('#preview').isVisible(),'Dropping a file must not replace a report')
   assert.doesNotMatch(await page.inputValue('#preview'),/private_|\.spec|selector|#private|https?:\/\/(?!github.com)/)
   await page.keyboard.press('Escape')
+  await page.click('#brand')
+  await page.dispatchEvent('body','dragover',{dataTransfer:transfer})
+  assert.ok(await page.locator('#drop').isVisible())
+  await page.dispatchEvent('body','drop',{dataTransfer:transfer})
+  await page.waitForFunction(()=>document.querySelector('#choose').innerText.includes('Calls and assertions'))
+  assert.ok(await page.locator('#drop').isHidden())
+  await transfer.dispose()
   await page.click('#lang')
   assert.match(await page.locator('#inspection').innerText(),/断言失败/)
   for (const width of [320,390,768,1100,1280]) {

@@ -66,13 +66,13 @@ The result shows `toolOk: true`, a click 112 px left of center and `checkPassed:
 Node.js 20+ and Git. Install directly from the tagged GitHub release. The CLI has zero runtime dependencies.
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.4.0
+npx --yes github:rainhuang0220/cua-devtools#v0.4.1
 ```
 
 For repeated use, install once in your project.
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.1
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json

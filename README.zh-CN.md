@@ -68,13 +68,13 @@ node skills/debug-computer-use/scripts/inspect.mjs examples/minimal.json
 需要 Node.js 20+ 和 Git，直接使用 GitHub 上的版本。
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.4.0
+npx --yes github:rainhuang0220/cua-devtools#v0.4.1
 ```
 
 在项目里安装一次后，可以反复使用。
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.0
+npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.1
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json

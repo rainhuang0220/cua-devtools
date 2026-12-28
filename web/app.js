@@ -386,8 +386,11 @@ $('report').onclick = () => {
 
 function quickstart() {
   show(t('Inspect a run','检查一次运行'),
-    '<p>' + t('Drop a JSON, JSONL or Playwright trace.zip file. Only the file you select is read.',
-      '拖入单个 JSON、JSONL 或 Playwright trace.zip 文件。仅读取你选中的文件。') + '</p>' +
+    '<p>' + t('Drop one JSON, JSONL or Playwright trace.zip file here. Only the file you select is read.',
+      '把单个 JSON、JSONL 或 Playwright trace.zip 文件拖到这里。仅读取你选中的文件。') + '</p>' +
+    '<div class="modalBtns"><button class="bordered" id="example">' + icon('download') +
+    (demo === 'playwright' ? t('Example ZIP','示例 ZIP') : t('Example JSON','示例 JSON')) +
+    '</button><button class="primary" id="pick">' + icon('folder') + t('Open trace','打开记录') + '</button></div>' +
     '<h3>Playwright · trace.zip</h3><p>' +
     t('Inspect calls, input points and test assertions. The importer ignores screenshot files and network logs. A requested point cannot prove where a click landed.',
       '检查浏览器调用、请求位置和测试断言。导入时忽略截图文件及网络日志。请求位置不能证明真实落点。') +
@@ -407,8 +410,7 @@ function quickstart() {
     t('Attach an explicit state check to a click. Screenshots are opt-in.','为点击添加明确的结果检查。截图默认关闭。') +
     ' <a target="_blank" rel="noopener noreferrer" href="' + repo + '#record-a-run">' + t('SDK example ↗','SDK 示例 ↗') +
     '</a></p><code>' + command + '</code><p>' + t('After installation, the CLI runs locally. Exit 1 flags a failed step.', 'CLI 安装后在本地运行。退出码 1 表示检测到失败步骤。') +
-    '</p><div class="modalBtns"><button class="bordered" id="example">' + icon('download') +
-    (demo === 'playwright' ? t('Example ZIP','示例 ZIP') : t('Example JSON','示例 JSON')) + '</button><button class="primary" id="pick">' + icon('folder') + t('Open trace','打开记录') + '</button></div>')
+    '</p>')
   $('pick').onclick = () => { modal.close(); $('file').click() }
   $('example').onclick = () => {
     if (demo === 'playwright') return save(Uint8Array.from(atob(playwrightZip),c=>c.charCodeAt(0)), 'example-trace.zip','application/zip')
@@ -449,15 +451,27 @@ async function openFile(file) {
 }
 $('open').onclick = () => { stop(); $('file').click() }
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = '' }
+// Only Quickstart invites a drop inside a dialog. Leave open reports and tests alone.
+function acceptsTrace() {
+  return !unmount && (!modal.open || modal.querySelector('#pick') !== null)
+}
+function clearDrop() {
+  $('drop').hidden = true
+  modal.classList.remove('dropTarget')
+}
+modal.addEventListener('close', clearDrop)
 document.addEventListener('dragover', e => {
   e.preventDefault()
-  if (!unmount && !modal.open && e.dataTransfer.types.includes('Files')) $('drop').hidden = false
+  if (!acceptsTrace() || !e.dataTransfer.types.includes('Files')) return
+  if (modal.open) modal.classList.add('dropTarget')
+  else $('drop').hidden = false
 })
-document.addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').hidden = true })
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) clearDrop() })
 document.addEventListener('drop', e => {
   e.preventDefault()
-  $('drop').hidden = true
-  if (unmount || modal.open) return
+  clearDrop()
+  if (!acceptsTrace() || !e.dataTransfer.files.length) return
+  if (modal.open) modal.close()
   if (e.dataTransfer.files.length !== 1) return message(t('Drop one file at a time.', '请一次拖入一个文件。'))
   openFile(e.dataTransfer.files[0])
 })
