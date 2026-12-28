@@ -34,8 +34,9 @@ let demo, trace, result, index, chosen = 0
 let mode = 'after', marks = true, expanded = false
 let timer = null, speed = 1, notice, fileId = 0
 const modal = $('modal')
-const command = 'npx --yes github:rainhuang0220/cua-devtools#v' + __VERSION__ + ' check run.json'
 const repo = 'https://github.com/rainhuang0220/cua-devtools'
+const archive = 'cua-devtools-' + __VERSION__ + '.tgz'
+const archiveURL = repo + '/releases/download/v' + __VERSION__ + '/' + archive
 
 function message(text) {
   $('toast').hidden = false
@@ -409,7 +410,11 @@ function quickstart() {
     '</p><h3>' + t('Playwright or custom traces','Playwright 或自定义记录') + '</h3><p>' +
     t('Attach an explicit state check to a click. Screenshots are opt-in.','为点击添加明确的结果检查。截图默认关闭。') +
     ' <a target="_blank" rel="noopener noreferrer" href="' + repo + '#record-a-run">' + t('SDK example ↗','SDK 示例 ↗') +
-    '</a></p><code>' + command + '</code><p>' + t('After installation, the CLI runs locally. Exit 1 flags a failed step.', 'CLI 安装后在本地运行。退出码 1 表示检测到失败步骤。') +
+    '</a></p><h3>CLI · Node.js 20+</h3><p>' +
+    t('Download the package next to run.json.','把安装包下载到 run.json 所在的目录。') +
+    ' <a id="cliArchive" href="' + archiveURL + '" rel="noopener noreferrer" target="_blank">' + archive + ' ↗</a>' +
+    '</p><code id="cliCommand">npx --offline --yes --package=./' + archive + ' cua-devtools check run.json</code><p>' +
+    t('Run this in that directory. Exit 1 flags a failed step.', '在该目录运行。退出码 1 表示检测到失败步骤。') +
     '</p>')
   $('pick').onclick = () => { modal.close(); $('file').click() }
   $('example').onclick = () => {

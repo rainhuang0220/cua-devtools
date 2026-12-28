@@ -65,6 +65,11 @@ try {
   await page.click('#guide')
   const pick = await page.locator('#pick').boundingBox()
   assert.ok(pick && pick.y >= 0 && pick.y + pick.height <= 810, 'Open trace should be in view')
+  const { version } = JSON.parse(await readFile('package.json','utf8'))
+  const archiveName = 'cua-devtools-' + version + '.tgz'
+  const downloads = 'https://github.com/rainhuang0220/cua-devtools/releases/download/v' + version
+  assert.equal(await page.locator('#cliArchive').getAttribute('href'), downloads + '/' + archiveName)
+  assert.equal(await page.innerText('#cliCommand'), 'npx --offline --yes --package=./' + archiveName + ' cua-devtools check run.json')
   const download = page.waitForEvent('download')
   await page.click('#example')
   const archive=await download

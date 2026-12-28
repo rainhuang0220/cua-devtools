@@ -65,16 +65,17 @@ node skills/debug-computer-use/scripts/inspect.mjs examples/minimal.json
 
 ## 终端
 
-需要 Node.js 20+ 和 Git，直接使用 GitHub 上的版本。
+只需 Node.js 20+ 和 Git。直接运行示例，查看第 5 步失败的断言。CLI 没有运行时依赖。
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.4.1
+git clone --depth 1 --branch v0.4.1 https://github.com/rainhuang0220/cua-devtools.git
+node cua-devtools/bin/cua-devtools.js report cua-devtools/examples/playwright.zip
 ```
 
-在项目里安装一次后，可以反复使用。
+若要在项目中反复使用，请将 [cua-devtools-0.4.1.tgz](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.4.1/cua-devtools-0.4.1.tgz) 下载到含有 `package.json` 的项目根目录。保留该文件以便重装。此方法兼容 [npm 12 默认的 Git 依赖限制](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-git)。
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.1
+npm install --save-dev ./cua-devtools-0.4.1.tgz
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json

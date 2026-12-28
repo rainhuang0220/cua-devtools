@@ -63,16 +63,17 @@ The result shows `toolOk: true`, a click 112 px left of center and `checkPassed:
 
 ## Try it from the terminal
 
-Node.js 20+ and Git. Install directly from the tagged GitHub release. The CLI has zero runtime dependencies.
+With Node.js 20+ and Git, run the example and look for the failed assertion at step 5. The CLI has zero runtime dependencies.
 
 ```bash
-npx --yes github:rainhuang0220/cua-devtools#v0.4.1
+git clone --depth 1 --branch v0.4.1 https://github.com/rainhuang0220/cua-devtools.git
+node cua-devtools/bin/cua-devtools.js report cua-devtools/examples/playwright.zip
 ```
 
-For repeated use, install once in your project.
+For repeated use, download [cua-devtools-0.4.1.tgz](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.4.1/cua-devtools-0.4.1.tgz) next to your project's `package.json`. Keep the archive for future installs. This also works with [npm 12's default restrictions on Git dependencies](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-git).
 
 ```bash
-npm install --save-dev github:rainhuang0220/cua-devtools#v0.4.1
+npm install --save-dev ./cua-devtools-0.4.1.tgz
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json
