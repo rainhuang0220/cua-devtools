@@ -132,3 +132,11 @@ test('CLI checks and the bundled skill consume native ZIP input offline',()=>{
   assert.equal(summary.focus.status,'failed')
   assert.doesNotMatch(s.stdout,/856|555|#test|Playwright assertion/)
 })
+
+test('a failed repeated click reports the call error first',()=>{
+  const trace=normalize([options(),
+    before(1,'mouseClick',1,{x:10,y:20}),after(1,2),
+    before(2,'mouseClick',3,{x:10,y:20}),after(2,4,{message:'private_error'})])
+  const {markdown}=excerpt(prepareReport(trace))
+  assert.match(markdown,/\| 2 \| Click \| Call error \| Failed \|/)
+})

@@ -4,6 +4,8 @@
 
 A trace can include input values, source files, selectors, DOM snapshots, screenshots and network activity. To show a failure without attaching that archive, make an independent summary. Keep the original private.
 
+For a failing CI job, [generate the same short table in GitHub Actions](github-actions.md). The action reads the ZIP on the runner.
+
 ## Start with an existing trace
 
 1. Drop one trusted Playwright `trace.zip` into the [report page](https://rainhuang0220.github.io/cua-devtools/playwright/). There is no account, API key or server-side processing.

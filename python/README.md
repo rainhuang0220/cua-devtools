@@ -2,10 +2,10 @@
 
 Turn a Playwright run into a local trace with intended bounds, delivered clicks and explicit state checks. Open the result in the [viewer](https://rainhuang0220.github.io/cua-devtools/) or its [offline HTML](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html).
 
-In your project’s virtual environment, install the [release wheel](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.4.1/cua_devtools-0.4.1-py3-none-any.whl).
+In your project’s virtual environment, install the [release wheel](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.5.0/cua_devtools-0.5.0-py3-none-any.whl).
 
 ```bash
-python -m pip install https://github.com/rainhuang0220/cua-devtools/releases/download/v0.4.1/cua_devtools-0.4.1-py3-none-any.whl
+python -m pip install https://github.com/rainhuang0220/cua-devtools/releases/download/v0.5.0/cua_devtools-0.5.0-py3-none-any.whl
 ```
 
 The module uses the standard library and your existing Playwright page. It has no browser installer, model client or server. Requires Python 3.10+.

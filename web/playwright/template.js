@@ -79,8 +79,9 @@ ${license}
 <p id="more" hidden>${t('Preview shows the first 100 rows. Markdown contains every selected row.','表格只显示前 100 行，Markdown 包含所选的所有行。')}</p>
 </div>
 <textarea id="code" aria-label="Markdown" spellcheck="false" autocomplete="off" readonly hidden></textarea>
-<div class="notice">${t('Review the Markdown before posting. An action returning successfully does not prove the app changed.',
-  '发布前请检查英文 Markdown。调用成功不能证明应用状态已改变。')}</div>
+<div class="notice"><span>${t('Review the Markdown before posting. An action returning successfully does not prove the app changed.',
+  '发布前请检查英文 Markdown。调用成功不能证明应用状态已改变。')}</span>
+<a href="${repo}/blob/main/docs/github-actions.md" target="_blank" rel="noopener noreferrer">${t('Generate reports in GitHub Actions','用 GitHub Actions 自动生成报告')} ${icon('link',15)}</a></div>
 </div>
 <div class="bottom"><span id="sizes" class="mono"></span><span id="feedback" role="status"></span>
 <button id="save">${icon('download',16)}${t('Save .md','保存 .md')}</button>

@@ -6,11 +6,23 @@
 
 **[打开交互回放](https://rainhuang0220.github.io/cua-devtools/)** · **[测试自己的 Agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [测量偏移](https://rainhuang0220.github.io/cua-devtools/#calibrate) · [下载离线单文件](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [English](README.md)
 
+**Playwright 测试失败了？** [查看第 5 步失败的断言](https://rainhuang0220.github.io/cua-devtools/#playwright) · [用自己的 trace.zip 生成报告](https://rainhuang0220.github.io/cua-devtools/playwright/zh/) · [接入 GitHub Actions](docs/github-actions.md#中文)
+
 [![回放一次偏左 112 像素的点击，并对比修复后的结果](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
 
 进入示例，第 6 步调用返回 `OK`，浏览器接收到的点击坐标为 `(856, 555)`，比「发送」按钮中心向左偏了 **112 个 CSS 像素**。点「差异」能看见草稿数增加。点「对比修复后的运行」能看见邮件发送成功的回执。[示例脚本](examples/mail.mjs)只操作本地测试页面，不发送邮件。
 
-**已有 Playwright `trace.zip`？** [直接生成 Markdown](https://rainhuang0220.github.io/cua-devtools/playwright/zh/)，只截取首次失败附近的步骤。输出不含截图、输入内容、原始网址和源码。
+## 在 GitHub Actions 里查看失败步骤
+
+在现有任务里保留失败测试的记录，并加上报告步骤。打开任务摘要，就能看到首次失败附近的操作。原始 ZIP 留在执行器上。
+
+```yaml
+- run: npx playwright test --trace retain-on-failure
+- if: failure()
+  uses: rainhuang0220/cua-devtools@v0.5.0
+```
+
+[示例报告和自定义路径](docs/github-actions.md#中文) · [隐私说明](SECURITY.md)
 
 ## 无需 SDK 的自测
 
@@ -68,14 +80,14 @@ node skills/debug-computer-use/scripts/inspect.mjs examples/minimal.json
 只需 Node.js 20+ 和 Git。直接运行示例，查看第 5 步失败的断言。CLI 没有运行时依赖。
 
 ```bash
-git clone --depth 1 --branch v0.4.1 https://github.com/rainhuang0220/cua-devtools.git
+git clone --depth 1 --branch v0.5.0 https://github.com/rainhuang0220/cua-devtools.git
 node cua-devtools/bin/cua-devtools.js report cua-devtools/examples/playwright.zip
 ```
 
-若要在项目中反复使用，请将 [cua-devtools-0.4.1.tgz](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.4.1/cua-devtools-0.4.1.tgz) 下载到含有 `package.json` 的项目根目录。保留该文件以便重装。此方法兼容 [npm 12 默认的 Git 依赖限制](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-git)。
+若要在项目中反复使用，请将 [cua-devtools-0.5.0.tgz](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.5.0/cua-devtools-0.5.0.tgz) 下载到含有 `package.json` 的项目根目录。保留该文件以便重装。此方法兼容 [npm 12 默认的 Git 依赖限制](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-git)。
 
 ```bash
-npm install --save-dev ./cua-devtools-0.4.1.tgz
+npm install --save-dev ./cua-devtools-0.5.0.tgz
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json

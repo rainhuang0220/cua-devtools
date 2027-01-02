@@ -6,11 +6,23 @@ Replay computer-use agents locally. See where a click landed, what changed on sc
 
 **[Open the interactive replay](https://rainhuang0220.github.io/cua-devtools/)** · **[Test your own agent](https://rainhuang0220.github.io/cua-devtools/#check)** · [Measure drift](https://rainhuang0220.github.io/cua-devtools/#calibrate) · [Download the offline viewer](https://github.com/rainhuang0220/cua-devtools/releases/latest/download/cua-devtools.html) · [简体中文](README.zh-CN.md)
 
+**Playwright test failed?** [Inspect the failed assertion at step 5](https://rainhuang0220.github.io/cua-devtools/#playwright) · [Summarize your trace.zip](https://rainhuang0220.github.io/cua-devtools/playwright/) · [Add to GitHub Actions](docs/github-actions.md)
+
 [![A Playwright click lands 112 pixels left of Send. The tool returns OK, the state check fails, and a corrected run reaches Message sent.](assets/replay.gif)](https://rainhuang0220.github.io/cua-devtools/)
 
 In the [scripted browser demo](examples/mail.mjs), step 6 returns `OK`. The browser delivered a click at `(856, 555)`, **112 CSS pixels left** of the Send button’s center. Select **Diff** to see the draft count increase. Select **Compare fixed run** to see the receipt appear. The mailbox is a local fixture. No message leaves your machine.
 
-**Already have a Playwright `trace.zip`?** [Make a Markdown report](https://rainhuang0220.github.io/cua-devtools/playwright/) from the steps around the first failure. Keep screenshots, input values, URLs and source files out of the issue.
+## See the failure in GitHub Actions
+
+Keep traces on failure and add one step to an existing Playwright job. The workflow summary shows up to seven steps around the first failure. The action leaves the ZIP on the runner.
+
+```yaml
+- run: npx playwright test --trace retain-on-failure
+- if: failure()
+  uses: rainhuang0220/cua-devtools@v0.5.0
+```
+
+[Example summary and custom paths](docs/github-actions.md#example-summary) · [Privacy notes](SECURITY.md)
 
 ## Test your agent without an SDK
 
@@ -66,14 +78,14 @@ The result shows `toolOk: true`, a click 112 px left of center and `checkPassed:
 With Node.js 20+ and Git, run the example and look for the failed assertion at step 5. The CLI has zero runtime dependencies.
 
 ```bash
-git clone --depth 1 --branch v0.4.1 https://github.com/rainhuang0220/cua-devtools.git
+git clone --depth 1 --branch v0.5.0 https://github.com/rainhuang0220/cua-devtools.git
 node cua-devtools/bin/cua-devtools.js report cua-devtools/examples/playwright.zip
 ```
 
-For repeated use, download [cua-devtools-0.4.1.tgz](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.4.1/cua-devtools-0.4.1.tgz) next to your project's `package.json`. Keep the archive for future installs. This also works with [npm 12's default restrictions on Git dependencies](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-git).
+For repeated use, download [cua-devtools-0.5.0.tgz](https://github.com/rainhuang0220/cua-devtools/releases/download/v0.5.0/cua-devtools-0.5.0.tgz) next to your project's `package.json`. Keep the archive for future installs. This also works with [npm 12's default restrictions on Git dependencies](https://docs.npmjs.com/cli/v12/using-npm/config/#allow-git).
 
 ```bash
-npm install --save-dev ./cua-devtools-0.4.1.tgz
+npm install --save-dev ./cua-devtools-0.5.0.tgz
 npx cua-devtools doctor
 npx cua-devtools calibrate
 npx cua-devtools view run.json

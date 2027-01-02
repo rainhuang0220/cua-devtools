@@ -25,3 +25,19 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/cua-python"
           "$RUNNER_TEMP/cua-python/bin/python" -m pip install --disable-pip-version-check 'playwright==1.66.1' .
           "$RUNNER_TEMP/cua-python/bin/python" -I tests/test_python.py
+  trace-example:
+    name: Playwright summary example (synthetic failed assertion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Render the bundled example in this job summary
+        id: trace
+        uses: ./
+        with:
+          path: examples/playwright.zip
+      - name: Check the example has exactly one recorded failure
+        if: steps.trace.outputs.traces != '1' || steps.trace.outputs.failures != '1' || steps.trace.outputs.skipped != '0' || steps.trace.outputs.limited != 'false'
+        run: exit 1

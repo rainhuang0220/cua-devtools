@@ -45,6 +45,38 @@ async function testArchive() {
 
 try {
   const file=await testArchive()
+  // Exercise the Action against real archives in a workspace separate
+  // from the action itself. A library trace without checks must not mask
+  // the subsequent runner assertion or be counted as an extra failure.
+  const results=join(dir,'output')
+  const summary=join(dir,'summary.md'), outputs=join(dir,'counts.txt')
+  const context=await browser.newContext()
+  await context.tracing.start({screenshots:true,snapshots:true})
+  const form=await context.newPage()
+  await form.setContent('<input id="private_field">')
+  await form.fill('#private_field','private_value')
+  const standalone=join(results,'trace.zip')
+  await context.tracing.stop({path:standalone})
+  await context.close()
+  async function runAction(path) {
+    await writeFile(summary,'')
+    await writeFile(outputs,'')
+    execFileSync(process.execPath,['action/report.mjs'],{stdio:'pipe',env:{
+      ...process.env, GITHUB_WORKSPACE:dir, INPUT_PATH:path,
+      GITHUB_STEP_SUMMARY:summary, GITHUB_OUTPUT:outputs
+    }})
+    const text=await readFile(summary,'utf8')
+    assert.doesNotMatch(text,/private_|test\.spec|Duration| ms|selector|trace\.zip|https?:/)
+    return {text,counts:await readFile(outputs,'utf8')}
+  }
+  const only=await runAction('output/trace.zip')
+  assert.match(only.text,/No failure identified/)
+  assert.match(only.text,/Type \| Call returned \| Unverified/)
+  const both=await runAction('output')
+  assert.equal(both.counts,'traces=2\nfailures=1\nskipped=0\nlimited=false\n')
+  assert.match(both.text,/First recorded failure at step \*\*5\*\*/)
+  assert.equal((both.text.match(/### Trace /g)||[]).length,1)
+  console.log('PASS Action · library-only and failing Playwright Test archives, failure selection, private data omitted')
   const [trace]=await parseFileBytes(await readFile(file))
   assert.deepEqual(trace.steps.map(s=>s.action),['type','click','verify','verify','verify'])
   assert.deepEqual(trace.steps.slice(2).map(s=>s.check.pass),[true,true,false])
@@ -131,7 +163,10 @@ try {
     await page.waitForSelector('#rows tr')
     await page.click('#asCode')
     const content=await page.inputValue('#code')
-    assert.doesNotMatch(content,/private_|test\.spec|synthetic|Duration| ms/)
+    const guide=page.getByRole('link',{name:lang?'用 GitHub Actions 自动生成报告':'Generate reports in GitHub Actions'})
+    assert.equal(await guide.getAttribute('href'),'https://github.com/rainhuang0220/cua-devtools/blob/main/docs/github-actions.md')
+    assert.equal(await guide.getAttribute('target'),'_blank')
+    assert.doesNotMatch(content,/private_|test\.spec|synthetic|Duration| ms|github-actions\.md/)
     assert.match(content,/First recorded failure at step \*\*5\*\*/)
     await page.click('#times')
     const timed=await page.inputValue('#code')
@@ -147,6 +182,7 @@ try {
     for(const width of [320,390,780,820,1280]){
       await page.setViewportSize({width,height:825})
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      assert.ok(await guide.isVisible())
     }
     const events=[{type:'context-options',origin:'library',version:9}]
     for(let i=1;i<=14;i++){
@@ -163,6 +199,7 @@ try {
     await page.setInputFiles('#file',{name:'bad.zip',mimeType:'application/zip',buffer:Buffer.from('PK broken')})
     await page.waitForSelector('#problem')
     assert.equal(await page.isDisabled('#copy'),true)
+    assert.ok(await guide.isHidden())
     assert.equal(await page.inputValue('#code'),'')
     await page.click('#reset')
     assert.match(await page.inputValue('#code'),/synthetic example/)

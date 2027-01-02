@@ -1,0 +1,23 @@
+name: CUA DevTools for Playwright
+description: Show the steps around a failed Playwright assertion in your job summary without uploading the trace.
+author: rainhuang0220
+branding:
+  icon: crosshair
+  color: orange
+inputs:
+  path:
+    description: Workspace-relative directory containing trace.zip files, or a single Playwright ZIP.
+    default: test-results
+    required: false
+outputs:
+  traces:
+    description: Number of archives successfully parsed.
+  failures:
+    description: Number of parsed archives with a recorded failure, including retries.
+  skipped:
+    description: Number of unreadable, oversized or unsupported archives among those attempted.
+  limited:
+    description: True if a scan or input budget was reached and the result may be partial.
+runs:
+  using: node24
+  main: action/report.mjs
